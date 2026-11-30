@@ -159,16 +159,14 @@ footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-s
 
   <footer><span>Fenrik Quest · ein privates Projekt von <a href="https://fenrik.de">fenrik.de</a></span><span>Kontakt: hallo@fenrik.de</span></footer>
 </div>
-<script src="codes.js"></script>
 <script>
 (function(){
 const norm=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'');
 const form=document.getElementById('login'),inp=document.getElementById('code'),err=document.getElementById('codeErr');
-const go=c=>{location.href='play.html#'+c;};
-try{const h=location.hash.slice(1);if(h&&window.QUEST_CODES&&QUEST_CODES[norm(h)]){go(norm(h));}}catch(e){}
+const go=c=>{location.href='advent/#'+c;};
+try{const h=location.hash.slice(1);if(h){go(norm(h));}}catch(e){}
 form.addEventListener('submit',e=>{e.preventDefault();const c=norm(inp.value);
   if(!c){err.textContent='Bitte gib deinen Spielcode ein.';err.hidden=false;inp.focus();return;}
-  if(!window.QUEST_CODES||!QUEST_CODES[c]){err.textContent='Diesen Code kennen wir nicht. Prüf die Schreibweise oder frag die Spielleitung.';err.hidden=false;inp.focus();return;}
   go(c);});
 inp.addEventListener('input',()=>{err.hidden=true;});
 const start=new Date('2026-12-01T08:00:00+01:00'),end=new Date('2026-12-25T00:00:00+01:00'),now=new Date();

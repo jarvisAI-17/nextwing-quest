@@ -26,6 +26,13 @@ const json = (data, status = 200) =>
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    // fenrik.de (Firmenseite) und quest.fenrik.de (Spiele) laufen über denselben Worker.
+    if (url.hostname === "www.fenrik.de") return Response.redirect(`https://fenrik.de${url.pathname}${url.search}`, 301);
+    if (url.hostname === "fenrik.de") {
+      const u = new URL(url); u.pathname = "/web" + (url.pathname === "/" ? "/" : url.pathname);
+      return env.ASSETS.fetch(new Request(u, request));
+    }
+    if (url.pathname === "/web" || url.pathname.startsWith("/web/")) return Response.redirect(`https://fenrik.de${url.pathname.slice(4) || "/"}`, 301);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
     try {
       if (url.pathname === "/api/health") return json({ ok: true, stripe: !!env.STRIPE_SECRET_KEY, mode: (env.STRIPE_SECRET_KEY || "").startsWith("sk_live_") ? "live" : "test", webhook: !!env.STRIPE_WEBHOOK_SECRET });

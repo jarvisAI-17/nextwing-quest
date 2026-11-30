@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Datenschutz · Fenrik</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Fenrik baut digitale Spiele und Apps: Fenrik Quest, persönliche Rätselspiele für Gruppen, und WomoPilot für Wohnmobile.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffd08a'/%3E%3Cstop offset='1' stop-color='%23ff8f6b'/%3E%3C/linearGradient%3E%3Cmask id='m'%3E%3Crect width='100' height='100' fill='%23fff'/%3E%3Cg stroke='%23000' stroke-width='9'%3E%3Cpath d='M41 22V80'/%3E%3Cpath d='M41 44L64 29'/%3E%3Cpath d='M41 62L64 47'/%3E%3C/g%3E%3C/mask%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='40' fill='url(%23g)' mask='url(%23m)'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:"Outfit";src:url(/fonts/outfit.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Manrope";src:url(/fonts/manrope.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{--surface:#0b1220;--raised:#131c2e;--line:#25304a;--ink:#eef2fb;--muted:#98a3bd;--action:#ff6a1f;--action-hover:#ff8a4c;--on-action:#0b1220;--info:#8eacff;--info-soft:#15224a;--success:#5fd3a0;
+--display:"Outfit",ui-sans-serif,system-ui,sans-serif;--sans:"Manrope",ui-sans-serif,system-ui,"Segoe UI",sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--surface);color:var(--ink)}
+body{font-family:var(--sans);font-size:16px;line-height:26px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:max(16px,env(safe-area-inset-top,0px)) 32px}
+a{color:var(--info)}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:72px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:8px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand svg{width:36px;height:36px;flex:none}
+.word{font-family:var(--display);font-size:24px}
+.word b{font-weight:700}
+nav{display:flex;gap:20px;font-size:15px}
+nav a{color:var(--muted);text-decoration:none}
+nav a:hover{color:var(--ink)}
+.label{font-size:12px;line-height:16px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--info)}
+.hero{position:relative;padding:48px 0 8px;display:grid;gap:20px}
+.hero canvas{position:absolute;inset:-40px -16px 0;width:calc(100% + 32px);height:calc(100% + 40px);pointer-events:none;opacity:.8}
+.hero>*:not(canvas){position:relative}
+h1{font-family:var(--display);font-weight:600;font-size:clamp(38px,8vw,68px);line-height:1.02;letter-spacing:-.025em;margin:0;max-width:16ch;text-wrap:balance}
+h1 em{font-style:normal;color:var(--action)}
+.lead{margin:0;color:var(--muted);font-size:18px;line-height:28px;max-width:52ch}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:700;border-radius:10px;padding:12px 20px;text-decoration:none;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);color:var(--ink);background:var(--raised)}
+.btn.primary{background:var(--action);border-color:var(--action);color:var(--on-action)}
+.btn.primary:hover{background:var(--action-hover)}
+h2{font-family:var(--display);font-size:clamp(26px,4vw,34px);line-height:1.15;font-weight:600;margin:8px 0 24px;text-wrap:balance}
+.cards{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:780px){.cards{grid-template-columns:1fr 1fr}}
+.card{background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card.q{background:linear-gradient(160deg,#0a1430 0%,#16244c 60%,#26386c 100%);border-color:#2c3d6b}
+.card h3{font-family:var(--display);font-size:26px;line-height:30px;margin:0;font-weight:600}
+.card p{margin:0;color:var(--muted)}
+.card.q p{color:#c9d4f0}
+.card ul{margin:0;padding-left:18px;color:var(--muted)}
+.pill{align-self:flex-start;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;line-height:20px}
+.p-live{background:var(--action);color:var(--on-action)}
+.p-soon{background:var(--info-soft);color:var(--info)}
+.card .btn{align-self:flex-start;margin-top:auto}
+.how{display:grid;gap:16px;grid-template-columns:1fr}
+@media(min-width:780px){.how{grid-template-columns:repeat(3,1fr)}}
+.how div{border-top:2px solid var(--action);padding-top:12px}
+.how b{display:block;font-family:var(--display);font-size:19px;margin-bottom:4px}
+.how span{color:var(--muted);font-size:15px;line-height:23px}
+.contact{background:var(--raised);border:1px solid var(--line);border-radius:16px;padding:28px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.contact h2{margin:0 0 4px}
+.contact p{margin:0;color:var(--muted)}
+.mail{font-family:var(--display);font-size:22px;color:var(--ink);user-select:all}
+footer{border-top:1px solid var(--line);padding-top:20px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;color:var(--muted);font-size:14px}
+footer nav{gap:16px;font-size:14px}
+@media(max-width:560px){.bar nav{display:none}}
+.legal{max-width:720px}.legal h1{font-size:clamp(32px,6vw,44px);margin-bottom:24px}.legal h2{font-size:22px;margin:28px 0 8px}.legal p{margin:0 0 12px;color:var(--ink)}.todo{background:#3a1c0e;color:#ffb38a;border-radius:6px;padding:0 6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="bar">
+    <a class="brand" href="/" aria-label="Fenrik Startseite">
+      <svg aria-hidden="true" viewBox="0 0 100 100"><defs><linearGradient id="fg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd08a"/><stop offset="1" stop-color="#ff8f6b"/></linearGradient><mask id="fm"><rect width="100" height="100" fill="#fff"/><g stroke="#000" stroke-width="9"><path d="M41 22V80"/><path d="M41 44L64 29"/><path d="M41 62L64 47"/></g></mask></defs><circle cx="50" cy="50" r="40" fill="url(#fg)" mask="url(#fm)"/></svg>
+      <span class="word">fen<b>rik</b></span>
+    </a>
+    <nav><a href="#produkte">Produkte</a><a href="#kontakt">Kontakt</a></nav>
+  </header>
+  <main class="legal">
+<h1>Datenschutz</h1>
+<h2>Verantwortlicher</h2>
+<p><span class="todo">Firma / Name, Anschrift</span>, E-Mail: hallo@fenrik.de</p>
+<h2>Aufruf der Webseite</h2>
+<p>Diese Seite wird über Cloudflare (Cloudflare, Inc., USA; Datenverarbeitung auf Grundlage des EU-US Data Privacy Framework) ausgeliefert. Dabei werden technisch notwendige Daten wie IP-Adresse, Zeitpunkt und aufgerufene Adresse kurzzeitig verarbeitet, um die Seite sicher bereitzustellen (Art. 6 Abs. 1 lit. f DSGVO). Wir setzen keine Cookies, keine Analyse- oder Werbedienste ein. Schriftarten werden von unserem eigenen Server geladen.</p>
+<h2>Kontakt per E-Mail</h2>
+<p>Wenn du uns schreibst, verarbeiten wir deine Angaben, um die Anfrage zu beantworten (Art. 6 Abs. 1 lit. b bzw. f DSGVO), und löschen sie, wenn sie nicht mehr benötigt werden und keine Aufbewahrungspflicht besteht.</p>
+<h2>Fenrik Quest</h2>
+<p>Für die Spiele unter quest.fenrik.de gilt eine eigene Datenschutzerklärung, die dort verlinkt ist.</p>
+<h2>Deine Rechte</h2>
+<p>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch sowie das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren.</p>
+<p>Stand: Dezember 2026</p>
+  </main>
+  <footer>
+    <span>© 2026 Fenrik</span>
+    <nav><a href="/impressum/">Impressum</a><a href="/datenschutz/">Datenschutz</a></nav>
+  </footer>
+</div>
+</body>
+</html>
