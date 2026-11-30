@@ -1,6 +1,6 @@
 {
   // Cloudflare Worker: liefert die Spiele aus diesem Repo aus und stellt unter /api/ den Shop bereit
-  "name": "nextwing-quest",
+  "name": "fenrik-quest",
   "main": "src/index.js",
   "compatibility_date": "2025-09-01",
   "assets": {
