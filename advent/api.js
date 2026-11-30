@@ -1,1 +1,1 @@
-window.QUEST_API='https://script.google.com/macros/s/AKfycbw1DOrsLUkCdIx2O9R-MCfzi91cwzp4WLlosiRA5oVYtWv01OoQpqykLa0bbXewJUPxeg/exec';
+window.QUEST_API='https://script.google.com/macros/s/AKfycbzJgvn8OOGs-qY6PKB0DfJnkWRQhpxykDPv1SPffe635-bdILQvyuSmUnib2jniN8vg/exec';
