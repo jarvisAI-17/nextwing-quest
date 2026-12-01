@@ -165,14 +165,18 @@ function adventReport() {
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function sendXmas(to, subject, inner, url, label) {
-  var html = '<div style="background:#f6f8fc;padding:24px 12px;font-family:Segoe UI,Arial,sans-serif">' +
-    '<div style="max-width:640px;margin:0 auto;background:#fff;border-radius:10px;overflow:hidden">' +
-    '<div style="background:#0b1220;padding:18px 22px"><div style="color:#EEF3FF;font-size:20px;font-weight:700">Wichtelpost vom Nordpol</div><div style="color:#8eacff;font-size:14px">Der Polarstern-Advent</div></div>' +
-    '<div style="height:3px;background:#ff6a1f"></div>' +
-    '<div style="padding:22px;color:#0E1526;font-size:15px;line-height:23px">' + inner +
-    '<p style="margin:22px 0 6px"><a href="' + url + '" style="background:#c2410c;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;display:inline-block">' + label + '</a></p>' +
-    '<p style="color:#535e73;font-size:13px">Mit frostigen Grüßen, Oberwichtel Pfefferkorn</p></div></div></div>';
-  MailApp.sendEmail({ to: to, subject: subject, htmlBody: html, name: 'Oberwichtel Pfefferkorn' });
+  // Robust für Outlook/GMX: helle Fläche, dunkle Schrift, Link zusätzlich als lesbare Adresse.
+  var f = 'font-family:Segoe UI,Arial,sans-serif;';
+  var html = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f6f8fc" style="background:#f6f8fc"><tr><td align="center" style="padding:20px 10px">' +
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#ffffff" style="max-width:600px;border:1px solid #dfe4ee;border-radius:10px">' +
+    '<tr><td style="padding:18px 22px 10px;' + f + '"><div style="font-size:20px;font-weight:700;color:#0b1220">&#10052; Wichtelpost vom Nordpol</div><div style="font-size:14px;color:#c2410c;font-weight:600">Der Polarstern-Advent</div></td></tr>' +
+    '<tr><td height="3" bgcolor="#ff6a1f" style="background:#ff6a1f;font-size:0;line-height:0">&nbsp;</td></tr>' +
+    '<tr><td style="padding:20px 22px;' + f + 'font-size:15px;line-height:23px;color:#0e1526">' + inner +
+    '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 8px"><tr><td bgcolor="#c2410c" style="background:#c2410c;border-radius:10px;padding:12px 22px"><a href="' + url + '" style="color:#ffffff;text-decoration:none;font-weight:700;font-size:16px">' + label + ' &rarr;</a></td></tr></table>' +
+    '<p style="margin:0 0 14px;font-size:14px;color:#0e1526">Oder diesen Link antippen:<br><a href="' + url + '" style="color:#1d4ed8;text-decoration:underline;font-weight:600">' + url + '</a></p>' +
+    '<p style="margin:0;font-size:13px;color:#535e73">Mit frostigen Grüßen<br>Oberwichtel Pfefferkorn</p></td></tr></table></td></tr></table>';
+  var text = String(inner).replace(/<br\s*\/?>/g, '\n').replace(/<\/p>/g, '\n\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&') + '\n' + label + ': ' + url + '\n\nMit frostigen Grüßen\nOberwichtel Pfefferkorn';
+  MailApp.sendEmail({ to: to, subject: subject, body: text, htmlBody: html, name: 'Oberwichtel Pfefferkorn' });
 }
 /* Einmal ausführen: legt die beiden täglichen Zeitpläne an. */
 function installAdventTriggers() {
