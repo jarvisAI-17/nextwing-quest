@@ -182,3 +182,6 @@ function installAdventTriggers() {
 }
 /* Zum Ausprobieren der Mails: schickt die Erinnerung sofort an die Spielleitung. */
 function testReminderMail() { sendXmas(ADVENT.lead.email, 'Test: Türchen 3 wartet noch auf dich', '<p>Hallo Test,</p><p>so sieht die Erinnerung um 20 Uhr aus.</p>', ADVENT.link, 'Zu meinem Türchen'); }
+
+// Spielstand komplett zurücksetzen (z. B. nach Tests vor dem Start). Einmal im Editor ausführen.
+function resetAdventState() { PropertiesService.getScriptProperties().deleteProperty('state-advent-2026'); }
