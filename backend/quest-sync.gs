@@ -163,6 +163,95 @@ function adventReport() {
     sendXmas(ADVENT.lead.email, 'Polarstern-Advent: Bericht Tag ' + d, body, ADVENT.link + (game === 'advent-probe' ? '?probe=1' : ''), 'Zur Anzeigetafel');
   });
 }
+/* Sprüche des Tages von Oberwichtel Pfefferkorn, einer pro Türchen. */
+var SAYINGS = [
+  'Ein Stern zerbricht, eine Mannschaft entsteht. Willkommen im Team Nordpol!',
+  'Plätzchen zählen nicht als Frühstück. Außer im Advent.',
+  'Wer früh rätselt, hat abends mehr Zeit für Glühwein.',
+  'Ein Wichtel vergisst nie. Außer, wo er die Schere hingelegt hat.',
+  'Der Weg ist das Ziel. Der Stall ist allerdings auch ganz schön.',
+  'Heute ist Nikolaus: Wer gestern brav war, darf heute ein bisschen frech sein.',
+  'Glocken läuten nicht von selbst. Rätsel lösen sich leider auch nicht.',
+  'Ein guter Plan ist wie ein Rentier: Er zieht, wenn man ihn füttert.',
+  'Ordnung ist das halbe Leben. Die andere Hälfte ist Geschenkpapier.',
+  'Wenn das Polarlicht flackert, hat ein Wichtel wieder den Stecker gezogen.',
+  'Mathe im Advent: Ein Lebkuchen plus ein Lebkuchen ist zu wenig Lebkuchen.',
+  'Im Dunkeln leuchten die besten Ideen. Und die Lichterkette, wenn sie geht.',
+  'Halbzeit am Nordpol! Der Schlitten ist schon zur Hälfte geputzt.',
+  'Ein vereister Brief ist auch nur ein Brief, der Geduld braucht.',
+  'Schneebälle werfen ist erlaubt. Auf den Oberwichtel nicht.',
+  'Die Kuckucksuhr geht nach. Pfefferkorn auch, aber nur beim Aufstehen.',
+  'Namen sind Schall und Rauch. Außer bei Wichteln, da sind sie Programm.',
+  'Muster erkennen ist eine Kunst. Socken passend sortieren eine andere.',
+  'Gut Ding will Weile haben. Guter Glühwein auch.',
+  'Wer Spuren im Schnee lesen kann, findet auch die Fernbedienung.',
+  'Jeder Tresor hat einen Code. Jedes Herz übrigens auch.',
+  'Wünsch dir was – aber erst nach dem Rätsel.',
+  'Fast geschafft! Der Schlitten klemmt, aber der Wille nicht.',
+  'Heiligabend! Danke, liebe Wichtel. Ohne euch wäre es dunkel geblieben.'
+];
+
+/* 7:30 Uhr: Morgengruß an alle Spieler – wer heute dran ist, Stand, Buchstaben, Dienstplan, Spruch. */
+function adventMorning() {
+  Object.keys(ADVENT.games).forEach(function (game) {
+    var d = dayOf(game);
+    if (d < 1 || d > 24) return;
+    var ps = players(game); if (!ps.length) return;
+    var st = stateOf(game), as = assignments(ps), sd = st.d || {};
+    var name = function (id) { var x = ps.filter(function (p) { return p.id === id; })[0]; return x ? x.name : '–'; };
+    var found = Object.keys(sd).length;
+    var td = 'style="padding:8px 10px;border-bottom:1px solid #e6eaf2"';
+    // Gestern
+    var y = d > 1 ? sd[d - 1] : null;
+    var yLine = d === 1 ? '' : (y
+      ? 'Gestern hat <b>' + esc(name(y.by)) + '</b> Türchen ' + (d - 1) + ' geknackt' + (y.help ? ' (mit Wichtelhilfe)' : '') + (y.tips ? ', mit ' + y.tips + (y.tips === 1 ? ' Tipp' : ' Tipps') : ', ganz ohne Tipp') + '. Bravo!'
+      : 'Türchen ' + (d - 1) + ' ist noch zu. Wer mag, darf mithelfen – das Türchen läuft nicht weg.');
+    var open = []; for (var k = 1; k < d - 1; k++) if (!sd[k]) open.push(k);
+    if (open.length) yLine += (yLine ? ' ' : '') + (open.length === 1 ? 'Außerdem wartet Türchen ' + open[0] + ' noch auf Hilfe.' : 'Außerdem warten die Türchen ' + open.join(', ') + ' noch auf Hilfe.');
+    // Buchstaben
+    var cells = '';
+    for (var k = 1; k <= 24; k++) {
+      var got = !!sd[k];
+      cells += (k === 13 ? '</tr><tr>' : '') + '<td width="22" align="center" bgcolor="' + (got ? '#dbeeff' : '#f6f8fc') + '" style="width:22px;height:28px;border:1px solid ' + (got ? '#9fd2ff' : '#dfe4ee') + ';border-radius:4px;font-weight:700;font-size:15px;color:#0b2a4a">' + (got ? ADVENT.phrase.charAt(k - 1) : '&nbsp;') + '</td>';
+    }
+    var grid = '<table role="presentation" cellpadding="0" cellspacing="3" border="0" style="margin:6px 0 4px"><tr>' + cells + '</tr></table>';
+    // Rangliste
+    var rows = ps.map(function (p) {
+      var n = 0, t = 0; Object.keys(sd).forEach(function (k) { if (sd[k].by === p.id) { n++; t += sd[k].tips | 0; } });
+      return '<tr><td ' + td + '>' + esc(p.name) + '</td><td ' + td + ' align="center">' + n + '</td><td ' + td + ' align="center">' + t + '</td></tr>';
+    }).join('');
+    var board = '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:14px;margin:6px 0 4px"><tr><th align="left" style="padding:6px 10px;color:#535e73">Wichtel</th><th style="padding:6px 10px;color:#535e73">Splitter</th><th style="padding:6px 10px;color:#535e73">Tipps</th></tr>' + rows + '</table>';
+    // Dienstplan der nächsten Tage
+    var plan = '';
+    for (var k = d; k <= Math.min(24, d + 3); k++) plan += '<tr><td ' + td + ' nowrap>' + (k === d ? '<b>heute</b>' : k + '. Dez.') + '</td><td ' + td + '>' + esc(name(as[k])) + '</td><td ' + td + ' style="color:#535e73">' + esc(ADVENT.titles[k - 1]) + '</td></tr>';
+    plan = '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;font-size:14px;margin:6px 0 4px">' + plan + '</table>';
+    var h = function (t) { return '<p style="margin:20px 0 4px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#c2410c">' + t + '</p>'; };
+
+    ps.forEach(function (pl) {
+      if (!pl.email) return;
+      var me = as[d] === pl.id, next = null;
+      for (var k = d + 1; k <= 24; k++) if (as[k] === pl.id) { next = k; break; }
+      var head = me
+        ? '<p style="margin:0 0 12px;font-size:18px;line-height:26px"><b>Heute bist du dran!</b> Türchen ' + d + ': »' + esc(ADVENT.titles[d - 1]) + '«.</p><p style="margin:0 0 12px">Bis ' + ADVENT.helpHour + ' Uhr gehört es dir allein, danach dürfen alle mitraten.</p>'
+        : '<p style="margin:0 0 12px;font-size:18px;line-height:26px">Heute ist <b>' + esc(name(as[d])) + '</b> dran: Türchen ' + d + ', »' + esc(ADVENT.titles[d - 1]) + '«.</p><p style="margin:0 0 12px">Feuer ' + esc(name(as[d])) + ' an – ab ' + ADVENT.helpHour + ' Uhr darfst du mitraten.' + (next ? ' Dein nächster Einsatz: <b>' + (next === d + 1 ? 'morgen, ' : '') + next + '. Dezember</b>.' : '') + '</p>';
+      var body = '<p style="margin:0 0 12px">Guten Morgen, ' + esc(pl.name) + '!</p>' + head +
+        (yLine ? '<p style="margin:0 0 12px">' + yLine + '</p>' : '') +
+        h('Der Polarstern: ' + found + ' von 24 Splittern') + grid +
+        '<p style="margin:0;font-size:13px;color:#535e73">Jeder Splitter trägt einen Buchstaben. Am Ende ergeben sie einen Satz.</p>' +
+        h('Wer ist wann dran') + plan +
+        h('Die Wichtel-Wertung') + board +
+        h('Spruch des Tages') + '<p style="margin:0 0 4px;font-style:italic;font-size:16px;line-height:24px;color:#0b1220">„' + esc(SAYINGS[d - 1]) + '“</p>';
+      var url = ADVENT.link + (game === 'advent-probe' ? '?probe=1' : '') + '#' + normCode(pl.code);
+      sendXmas(pl.email, (me ? 'Heute bist du dran! ' : 'Guten Morgen! ') + 'Türchen ' + d + ' vom Polarstern-Advent', body, url, me ? 'Zu meinem Türchen' : 'Zur Anzeigetafel');
+    });
+  });
+}
+/* Zum Ausprobieren: schickt dir den heutigen Morgengruß (als Hase) an die Spielleitungs-Adresse. */
+function testMorningMail() {
+  var g = ADVENT.games['advent-2026'], keep = g.players;
+  g.players = keep.map(function (p) { return { id: p.id, name: p.name, code: p.code, from: p.from, until: p.until, email: p.id === keep[0].id ? ADVENT.lead.email : '' }; });
+  try { adventMorning(); } finally { g.players = keep; }
+}
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 function sendXmas(to, subject, inner, url, label) {
   // Robust für Outlook/GMX: helle Fläche, dunkle Schrift, Link zusätzlich als lesbare Adresse.
@@ -175,14 +264,15 @@ function sendXmas(to, subject, inner, url, label) {
     '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 8px"><tr><td bgcolor="#c2410c" style="background:#c2410c;border-radius:10px;padding:12px 22px"><a href="' + url + '" style="color:#ffffff;text-decoration:none;font-weight:700;font-size:16px">' + label + ' &rarr;</a></td></tr></table>' +
     '<p style="margin:0 0 14px;font-size:14px;color:#0e1526">Oder diesen Link antippen:<br><a href="' + url + '" style="color:#1d4ed8;text-decoration:underline;font-weight:600">' + url + '</a></p>' +
     '<p style="margin:0;font-size:13px;color:#535e73">Mit frostigen Grüßen<br>Oberwichtel Pfefferkorn</p></td></tr></table></td></tr></table>';
-  var text = String(inner).replace(/<br\s*\/?>/g, '\n').replace(/<\/p>/g, '\n\n').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&') + '\n' + label + ': ' + url + '\n\nMit frostigen Grüßen\nOberwichtel Pfefferkorn';
+  var text = String(inner).replace(/<br\s*\/?>/g, '\n').replace(/<\/p>|<\/table>/g, '\n\n').replace(/<\/tr>/g, '\n').replace(/<\/td>|<\/th>/g, '  ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, '_').replace(/&amp;/g, '&') + '\n' + label + ': ' + url + '\n\nMit frostigen Grüßen\nOberwichtel Pfefferkorn';
   MailApp.sendEmail({ to: to, subject: subject, body: text, htmlBody: html, name: 'Oberwichtel Pfefferkorn' });
 }
 /* Einmal ausführen: legt die beiden täglichen Zeitpläne an. */
 function installAdventTriggers() {
-  ScriptApp.getProjectTriggers().forEach(function (t) { var f = t.getHandlerFunction(); if (f === 'adventReminder' || f === 'adventReport') ScriptApp.deleteTrigger(t); });
+  ScriptApp.getProjectTriggers().forEach(function (t) { var f = t.getHandlerFunction(); if (f === 'adventReminder' || f === 'adventReport' || f === 'adventMorning') ScriptApp.deleteTrigger(t); });
   ScriptApp.newTrigger('adventReminder').timeBased().everyDays(1).atHour(20).nearMinute(0).create();
   ScriptApp.newTrigger('adventReport').timeBased().everyDays(1).atHour(22).nearMinute(0).create();
+  ScriptApp.newTrigger('adventMorning').timeBased().everyDays(1).atHour(7).nearMinute(30).create();
 }
 /* Zum Ausprobieren der Mails: schickt die Erinnerung sofort an die Spielleitung. */
 function testReminderMail() { sendXmas(ADVENT.lead.email, 'Test: Türchen 3 wartet noch auf dich', '<p>Hallo Test,</p><p>so sieht die Erinnerung um 20 Uhr aus.</p>', ADVENT.link, 'Zu meinem Türchen'); }
