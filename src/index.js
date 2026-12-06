@@ -34,6 +34,13 @@ export default {
     }
     if (url.pathname === "/web" || url.pathname.startsWith("/web/")) return Response.redirect(`https://fenrik.de${url.pathname.slice(4) || "/"}`, 301);
     if (!url.pathname.startsWith("/api/")) return env.ASSETS.fetch(request);
+    // Live-Raum für Mehrspieler-Spiele am Fernseher (WebSocket, ein Durable Object pro Raum)
+    if (url.pathname === "/api/room") {
+      const id = (url.searchParams.get("id") || "").toLowerCase();
+      if (!/^[a-z0-9-]{3,40}$/.test(id)) return json({ error: "Ungültiger Raum" }, 400);
+      if (request.headers.get("Upgrade") !== "websocket") return json({ error: "Nur WebSocket" }, 426);
+      return env.ROOMS.get(env.ROOMS.idFromName(id)).fetch(request);
+    }
     try {
       if (url.pathname === "/api/health") return json({ ok: true, stripe: !!env.STRIPE_SECRET_KEY, mode: (env.STRIPE_SECRET_KEY || "").startsWith("sk_live_") ? "live" : "test", webhook: !!env.STRIPE_WEBHOOK_SECRET });
       if (url.pathname === "/api/checkout" && request.method === "POST") return await checkout(request, env, url);
@@ -185,4 +192,51 @@ export class OrderStore extends DurableObject {
     const pl = JSON.parse(r.players), m = JSON.parse(r.meta);
     return { gameId: r.game_id, product: r.product, amount: r.amount, email: r.email, genre: m.genre, anlass: m.anlass, lead: pl.lead, players: pl.players, test: !r.livemode };
   }
+}
+
+// Ein Spielraum: der Fernseher ist Gastgeber und schreibt den Spielstand, alle anderen lesen ihn.
+// Nachrichten zwischen Geräten werden nur weitergereicht. Der letzte Stand bleibt gespeichert,
+// damit ein neu geladener Fernseher oder ein Handy nach dem Sperrbildschirm weitermachen kann.
+export class GameRoom extends DurableObject {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const role = (url.searchParams.get("role") || "gast").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 16) || "gast";
+    const pair = new WebSocketPair();
+    this.ctx.acceptWebSocket(pair[1], [role]);
+    const state = (await this.ctx.storage.get("state")) ?? null;
+    pair[1].send(JSON.stringify({ t: "hello", state, roles: this.roles() }));
+    this.presence();
+    return new Response(null, { status: 101, webSocket: pair[0] });
+  }
+  roles(skip) {
+    return this.ctx.getWebSockets().filter(w => w !== skip && w.readyState === 1).map(w => this.ctx.getTags(w)[0]);
+  }
+  presence(skip) {
+    const m = JSON.stringify({ t: "presence", roles: this.roles(skip) });
+    for (const w of this.ctx.getWebSockets()) if (w !== skip) { try { w.send(m); } catch (e) {} }
+  }
+  async webSocketMessage(ws, raw) {
+    if (typeof raw !== "string" || raw.length > 600000) return;
+    let m; try { m = JSON.parse(raw); } catch (e) { return; }
+    const from = this.ctx.getTags(ws)[0];
+    if (m.t === "ping") { ws.send('{"t":"pong"}'); return; }
+    if (m.t === "state" && m.state && typeof m.state === "object") {
+      await this.ctx.storage.put("state", m.state);
+      const out = JSON.stringify({ t: "state", state: m.state });
+      for (const w of this.ctx.getWebSockets()) if (w !== ws) { try { w.send(out); } catch (e) {} }
+      return;
+    }
+    if (m.t === "msg") {
+      const out = JSON.stringify({ t: "msg", from, d: m.d });
+      const to = typeof m.to === "string" ? m.to.replace(/[^a-z0-9-]/g, "") : "";
+      for (const w of (to ? this.ctx.getWebSockets(to) : this.ctx.getWebSockets())) if (w !== ws) { try { w.send(out); } catch (e) {} }
+      return;
+    }
+    if (m.t === "wipe") { await this.ctx.storage.delete("state"); }
+  }
+  async webSocketClose(ws, code) {
+    try { ws.close(code === 1005 ? 1000 : code, "bye"); } catch (e) {}
+    this.presence(ws);
+  }
+  async webSocketError(ws) { this.presence(ws); }
 }
