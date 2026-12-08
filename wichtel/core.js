@@ -117,11 +117,27 @@ function pickVoice() {
   vs.sort((a, b) => sc(b) - sc(a)); TTS.v = vs[0] || null;
 }
 if (window.speechSynthesis) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+/* Aufgenommene Knut-Sätze (ElevenLabs) zuerst, Browserstimme nur als Ersatz */
+const KA = { el: null };
+function knutClip(text) {
+  if (typeof KMAP === 'undefined') return null;
+  if (KMAP[text] !== undefined) return KMAP[text];
+  if (/^„/.test(text)) return KMAP[/Echt jetzt\?$/.test(text) ? 'Echt jetzt?' : /Mutig\.$/.test(text) ? 'Mutig.' : 'Nein, das ist es nicht.'];
+  return null;
+}
 function say(text) {
-  if (!TTS.on || !window.speechSynthesis || !TTS.v) return;
+  if (!TTS.on) return;
+  const id = knutClip(text);
+  if (id != null) {
+    try { if (KA.el) KA.el.pause(); const a = new Audio('k/' + id + '.mp3'); KA.el = a; const p = a.play(); if (p && p.catch) p.catch(() => ttsSay(text)); a.onerror = () => ttsSay(text); return; } catch (e) {}
+  }
+  ttsSay(text);
+}
+function ttsSay(text) {
+  if (!window.speechSynthesis || !TTS.v) return;
   try { const u = new SpeechSynthesisUtterance(text); u.lang = 'de-DE'; u.voice = TTS.v; u.pitch = .75; u.rate = .98; speechSynthesis.speak(u); } catch (e) {}
 }
-function hush() { try { speechSynthesis.cancel(); } catch (e) {} }
+function hush() { try { speechSynthesis.cancel(); } catch (e) {} if (KA.el) { try { KA.el.pause(); } catch (e) {} KA.el = null; } }
 
 /* ---------- Zeichnungen ---------- */
 const INK = '#1a1f36';
