@@ -1,19 +1,18 @@
 /* Fernseher: Darstellung, Malfläche, fliegende Gegenstände, Siegerfoto */
-const TV = { armed: false, knutN: -1, stageKey: '', flyN: 0, shareT: 0, meltDrawn: -1 };
+const TV = { bellN: 0, melT: 0, armed: false, knutN: -1, stageKey: '', flyN: 0, shareT: 0, meltDrawn: -1 };
 const playerUrl = r => location.origin + location.pathname + '?r=' + r + (ROOM !== 'wichtel-2026' ? '&raum=' + ROOM : '');
 function qrSvg(text) { try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) { return ''; } }
 function statusOf(r) {
   const st = S.step[r], has = i => S.inv[r].includes(i);
   if (S.phase === 'lobby') return S.ready[r] ? 'bereit' : (NET.roles.includes(r) ? 'verbunden, noch nicht bereit' : 'noch nicht da');
-  if (st === 'shed' && !has('schluessel')) return 'Schuppen zu, wartet auf den Holzschlüssel';
-  if (st === 'herbs' && S.herbsOk && !has('minze')) return 'Rezept klar, wartet auf Pfefferminze';
-  if (st === 'draw' && !has('pinsel')) return 'wartet auf den Zauberpinsel';
-  if (st === 'paint' && !has('farbe')) return 'wartet auf die Leuchtfarbe';
+  const w = waitFor(S, r); if (w) return '⟵ wartet auf ' + w.what + ' von ' + P[w.from].name;
+  if (st === 'hunt') return 'sucht Knuts Trainernotizen im echten Wohnzimmer';
+  if (st === 'done') return 'fertig, hilft den anderen';
   return STEP_TITLE[st] || '';
 }
 function renderCards() {
   if (!S) return;
-  $('cards').innerHTML = PLAYERS.map(r => `<div class="pc" id="card-${r}" style="--c:${P[r].color}">
+  $('cards').innerHTML = PLAYERS.map(r => `<div class="pc ${S.phase === 'mid' ? (waitFor(S, r) ? 'wait' : S.step[r] === 'done' ? 'fin' : 'act') : ''}" id="card-${r}" style="--c:${P[r].color}">
     <div class="pcTop"><span class="dot ${NET.roles.includes(r) ? 'on' : ''}"></span><b>${P[r].name}</b><span class="pcT">${P[r].title}</span>${S.digits[r] != null ? `<span class="pcD">${esc(S.digits[r])}</span>` : ''}</div>
     <div class="pcS">${esc(statusOf(r))}</div><div class="pcI">${S.inv[r].map(i => `<span title="${ITEMS[i].name}">${icon(i)}</span>`).join('')}</div></div>`).join('');
 }
@@ -30,14 +29,20 @@ function laneHtml(r) {
   if (st === 'sled') vis = `<div class="bar"><i id="lvSled"></i></div>`;
   else if (st === 'shake') vis = `<div class="bar"><i id="lvShake"></i></div>`;
   else if (st === 'done') vis = `<div class="laneOk">Ziffer gefunden</div>`;
-  return `<div class="lane" style="--c:${P[r].color}"><b>${P[r].name}</b><span>${esc(statusOf(r))}</span>${vis}</div>`;
+  return `<div class="lane ${waitFor(S, r) ? 'wait' : ''}" style="--c:${P[r].color}"><b>${P[r].name}</b><span>${esc(statusOf(r))}</span>${vis}</div>`;
 }
 function stageHtml() {
   const ph = S.phase;
   if (ph === 'lobby') return `<div class="lobby"><h1>Die verriegelte Weihnachtswerkstatt</h1><p>Scannt den Code aus eurem Brief. Oder diesen hier.</p>
     <div class="qrs">${PLAYERS.map(r => `<div class="qr" style="--c:${P[r].color}">${qrSvg(playerUrl(r))}<b>${P[r].name}</b><span>${S.ready[r] ? 'bereit' : P[r].title}</span></div>`).join('')}</div>
     ${TV.armed ? '<p class="small">Das Spiel startet, sobald alle drei bereit sind.</p>' : ''}</div>`;
-  if (ph === 'intro') return `<div class="intro"><svg viewBox="0 0 400 300" aria-hidden="true"><rect x="110" y="40" width="180" height="250" rx="90" fill="#7a4a30" stroke="${INK}" stroke-width="8"/><path d="M200 40 V290" stroke="${INK}" stroke-width="6"/><rect x="170" y="150" width="60" height="70" rx="10" fill="#f5c451" stroke="${INK}" stroke-width="6"/><path d="M185 150 v-22 a15 15 0 0 1 30 0 v22" fill="none" stroke="${INK}" stroke-width="8"/><circle cx="200" cy="180" r="7" fill="${INK}"/></svg><p>${esc(KNUT.intro)}</p></div>`;
+  if (ph === 'intro' && !S.introN) return `<div class="intro"><svg viewBox="0 0 400 300" aria-hidden="true"><rect x="110" y="40" width="180" height="250" rx="90" fill="#7a4a30" stroke="${INK}" stroke-width="8"/><path d="M200 40 V290" stroke="${INK}" stroke-width="6"/><rect x="170" y="150" width="60" height="70" rx="10" fill="#f5c451" stroke="${INK}" stroke-width="6"/><path d="M185 150 v-22 a15 15 0 0 1 30 0 v22" fill="none" stroke="${INK}" stroke-width="8"/><circle cx="200" cy="180" r="7" fill="${INK}"/></svg><p>${esc(KNUT.intro)}</p></div>`;
+  if (ph === 'intro' && S.introN === 1) return `<div class="introRoles"><h2>Eure Rollen heute Abend</h2><div class="roles">${PLAYERS.map((r, i) => `<div class="role" style="--c:${P[r].color};animation-delay:${1.5 + i * 3.2}s"><b>${P[r].name}</b><span>${P[r].title}</span>${icon(({ eric: 'schluessel', lotte: 'minze', hase: 'pinsel' })[r], 'roleIco')}</div>`).join('')}</div></div>`;
+  if (ph === 'intro' && S.introN === 2) return `<div class="introRules"><h2>So funktioniert's</h2><ol><li><b>Jeder sieht etwas anderes.</b> Lest euch eure Hinweise vor.</li><li><b>Gegenstände verschicken:</b> unten auf dem Handy antippen.</li><li><b>Hier am Fernseher</b> seht ihr, wer gerade auf wen wartet.</li></ol><p class="small">Knut hat Zeit. Ihr habt dreißig Minuten.</p></div>`;
+  if (ph === 'bells' || ph === 'bellsDone') return `<div class="bellsTv"><h2>${ph === 'bellsDone' ? 'Die Glocken klingen wieder!' : 'Spielt Knuts Melodie nach!'}</h2>
+    <div class="bellRow">${BELLS.list.map((b, i) => `<div class="bellTv" id="bt-${i}" style="--b:${b.hex}">${bellSvg(b.hex)}<span>${b.c}</span></div>`).join('')}</div>
+    <div class="bellDots">${BELLS.seq.map((_, i) => `<i class="${i < S.bellPos || ph === 'bellsDone' ? 'on' : ''}"></i>`).join('')}</div>
+    <p class="small">Jeder hat zwei Glocken auf dem Handy. Die Melodie wechselt zwischen euch.</p></div>`;
   if (ph === 'door') {
     const g = CIPHER.word.split('').map(ch => glyph(CIPHER.map[ch], '#fff3c4')).join('');
     return `<div class="door"><h2>An der Tür steht in Wichtelschrift:</h2><div class="glyphs">${g}</div>
@@ -77,11 +82,12 @@ function renderShare() {
 function render() {
   if (!S || ROLE !== 'tv') return;
   document.body.dataset.phase = S.phase;
-  const key = [S.phase, S.cipherOk, S.step.eric, S.step.lotte, S.step.hase, S.herbsOk, PLAYERS.map(r => S.inv[r].join()).join('/'), S.cfg.code, TV.armed, PLAYERS.map(r => S.ready[r]).join(), NET.roles.length].join('|');
+  const key = [S.phase, S.introN, S.bellPos, S.cipherOk, S.step.eric, S.step.lotte, S.step.hase, S.herbsOk, PLAYERS.map(r => S.inv[r].join()).join('/'), S.cfg.code, TV.armed, PLAYERS.map(r => S.ready[r]).join(), NET.roles.length].join('|');
   if (key !== TV.stageKey) { TV.stageKey = key; $('stage').innerHTML = stageHtml(); $('drawWrap').hidden = !(S.phase === 'mid' && S.step.hase === 'draw' && S.inv.hase.includes('pinsel')); if (S.phase === 'photo') runPhoto(); }
   renderCards(); renderSlots(); renderShare();
   if (S.phase !== 'finale' && S.phase !== 'code' && Math.abs(S.melt - TV.meltDrawn) > .01) { $('knutArt').innerHTML = knutSvg(S.melt); TV.meltDrawn = S.melt; }
   if (S.knut.n !== TV.knutN) { const first = TV.knutN < 0; TV.knutN = S.knut.n; const b = $('bubble'); b.textContent = S.knut.t; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); if (!first && S.phase !== 'lobby') { hush(); say(S.knut.t); } }
+  if (S.bellHit && S.bellHit.n !== TV.bellN) { TV.bellN = S.bellHit.n; bellTone(S.bellHit.b); flashBell(S.bellHit.b, S.bellHit.bad); }
   if (S.fly && S.fly.n !== TV.flyN) { const first = TV.flyN === 0 && S.fly.n > 1; TV.flyN = S.fly.n; if (!first) fly(S.fly); }
   const pv = $('pauseOv'); pv.hidden = !S.paused;
   if (S.paused) $('pauseTxt').textContent = S.resumeAt ? 'Gleich geht es weiter …' : KNUT.pause;
@@ -164,9 +170,16 @@ function bootTv() {
     if (k === ' ' && S.phase === 'lobby' && TV.armed) { e.preventDefault(); startIntro(); }
   });
   connect({
-    hello: st => { S = st && st.v === 3 ? st : fresh(st && st.cfg); if (TV.armed) musicStart(); push(); },
+    hello: st => { S = st && st.v === 4 ? st : fresh(st && st.cfg); if (TV.armed) musicStart(); push(); },
     msg: onMsg, presence: () => { if (S) { TV.stageKey = ''; render(); } },
     status: on => { $('conn').textContent = on ? 'live' : 'verbinde …'; $('conn').className = on ? 'on' : ''; }
   });
   setInterval(tick, 200); setInterval(updateTimer, 250);
+}
+
+/* Glockenspiel am Fernseher */
+function flashBell(i, bad) { const e = $('bt-' + i); if (!e) return; e.classList.remove('ring', 'bad'); void e.offsetWidth; e.classList.add(bad ? 'bad' : 'ring'); }
+function playMelody() {
+  if (Date.now() - TV.melT < 6000) return; TV.melT = Date.now();
+  BELLS.seq.forEach((b, k) => setTimeout(() => { bellTone(b); flashBell(b); }, 600 + k * 700));
 }

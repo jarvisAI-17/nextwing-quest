@@ -6,7 +6,7 @@ function gmRender() {
   const S = GM.S; if (!S) return;
   const p = digitPlan(S.cfg.code), tvOn = NET.roles.includes('tv');
   $('gmBody').innerHTML = `
-  <section class="card"><h2>Stand</h2><p><b>${{ lobby: 'Warten auf Spieler', intro: 'Intro', door: 'Tür-Rätsel', mid: 'Werkstatt-Rätsel', finale: 'Finale: Pusten', code: 'Code komplett', photo: 'Siegerfoto' }[S.phase] || S.phase}</b>${S.paused ? ' · pausiert' : ''} · Fernseher ${tvOn ? 'verbunden' : '<span class="warn">nicht verbunden</span>'}</p>
+  <section class="card"><h2>Stand</h2><p><b>${{ lobby: 'Warten auf Spieler', intro: 'Intro', door: 'Tür-Rätsel', mid: 'Werkstatt-Rätsel', bells: 'Glockenspiel', bellsDone: 'Glockenspiel geschafft', finale: 'Finale: Pusten', code: 'Code komplett', photo: 'Siegerfoto' }[S.phase] || S.phase}</b>${S.paused ? ' · pausiert' : ''} · Fernseher ${tvOn ? 'verbunden' : '<span class="warn">nicht verbunden</span>'}</p>
     <ul class="plist">${PLAYERS.map(r => `<li style="--c:${P[r].color}"><span class="dot ${NET.roles.includes(r) ? 'on' : ''}"></span><b>${P[r].name}</b> ${esc(gmStatus(S, r))}<span class="inv">${S.inv[r].map(i => icon(i)).join('')}</span></li>`).join('')}</ul>
     ${!p ? '<p class="warn">Schlosscode fehlt noch. Bitte unten eintragen.</p>' : `<p class="small">Code ${esc(S.cfg.code)}: ${p.order.map(r => (r === 'knut' ? 'Knut' : P[r].name) + ' ' + p[r]).join(' · ')}</p>`}</section>
   <section class="card"><h2>Steuerung</h2><div class="grid2">
@@ -21,11 +21,13 @@ function gmRender() {
   <section class="card"><h2>Vor dem Spiel</h2><form id="cfgForm">
     <label>Code des echten Zahlenschlosses (3 oder 4 Ziffern)<input id="cfgCode" inputmode="numeric" maxlength="4" value="${esc(S.cfg.code)}"></label>
     <label>Wort auf dem Etikett am Pfefferminztee<input id="cfgTea" value="${esc(S.cfg.tea)}"></label>
+    <label>Wort auf Erics Versteck-Zettel (Trainernotizen)<input id="cfgHunt" value="${esc(S.cfg.hunt || HUNT.word)}"></label>
+    <label>Ortshinweis für Eric<input id="cfgWhere" value="${esc(S.cfg.huntWhere || HUNT.where)}"></label>
     <label class="chk"><input type="checkbox" id="cfgAuto" ${S.cfg.autoHint !== false ? 'checked' : ''}> Nach Ablauf der Zeit automatisch Tipps geben</label>
     <button class="btn">Speichern</button></form>
     <p class="small">Links für die Briefe: ${PLAYERS.map(r => `<br>${P[r].name}: <code>${esc(location.origin + location.pathname + '?r=' + r)}</code>`).join('')}</p></section>
   <section class="card"><h2>Neustart</h2><button class="btn ghost danger" data-a="reset">Spiel komplett zurücksetzen</button><p class="small">Zweimal tippen. Code und Tee-Wort bleiben erhalten.</p></section>`;
-  $('cfgForm').onsubmit = e => { e.preventDefault(); const code = $('cfgCode').value.replace(/\D/g, ''); if (code.length !== 3 && code.length !== 4) return alertGm('Bitte 3 oder 4 Ziffern eintragen.'); gm({ a: 'cfg', code, tea: $('cfgTea').value.trim() || 'FRISCH', autoHint: $('cfgAuto').checked }); alertGm('Gespeichert.'); };
+  $('cfgForm').onsubmit = e => { e.preventDefault(); const code = $('cfgCode').value.replace(/\D/g, ''); if (code.length !== 3 && code.length !== 4) return alertGm('Bitte 3 oder 4 Ziffern eintragen.'); gm({ a: 'cfg', code, tea: $('cfgTea').value.trim() || 'FRISCH', autoHint: $('cfgAuto').checked, hunt: $('cfgHunt').value.trim() || HUNT.word, huntWhere: $('cfgWhere').value.trim() || HUNT.where }); alertGm('Gespeichert.'); };
 }
 function alertGm(t) { const e = $('gmToast'); e.textContent = t; e.className = 'toast on'; clearTimeout(e._t); e._t = setTimeout(() => e.className = 'toast', 2500); }
 function bootGm() {

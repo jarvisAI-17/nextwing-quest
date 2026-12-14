@@ -209,3 +209,7 @@ function chestSvg(open) {
     ${open ? '<path d="M16 58 L40 6 H160 L184 58Z" fill="#c98a50"/><ellipse cx="100" cy="58" rx="70" ry="16" fill="#fff3c4" opacity=".9"/>' : '<path d="M16 58 Q16 16 100 16 Q184 16 184 58Z" fill="#c98a50"/>'}
     <rect x="84" y="66" width="32" height="40" rx="6" fill="#f5c451"/><circle cx="100" cy="82" r="5" fill="${INK}"/></g></svg>`;
 }
+
+/* Glocken: gleicher Klang am Fernseher und am Handy */
+function bellTone(i) { const b = BELLS.list[i]; if (!b || !AU.ctx || !AU.on) return; const t = AU.ctx.currentTime + .02; tone(mf(b.n), t, 1.4, { v: .28, a: .004, r: 1.3 }); tone(mf(b.n) * 2.76, t, .5, { v: .05, a: .002, r: .45 }); tone(mf(b.n) * 5.4, t, .25, { v: .02, a: .002, r: .2 }); }
+function bellSvg(c) { return `<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 12 C32 12 28 34 28 52 L18 74 H82 L72 52 C72 34 68 12 50 12Z" fill="${c}" stroke="#0b1220" stroke-width="5" stroke-linejoin="round"/><circle cx="50" cy="84" r="8" fill="${c}" stroke="#0b1220" stroke-width="5"/><path d="M38 30 Q42 22 50 21" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".55"/></svg>`; }

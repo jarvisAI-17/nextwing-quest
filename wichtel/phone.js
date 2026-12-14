@@ -13,7 +13,8 @@ function taskHtml(S) {
   const st = S.step[ME], has = i => S.inv[ME].includes(i), p = digitPlan(S.cfg.code);
   if (S.phase === 'lobby') return PH.ready || S.ready[ME] ? `<div class="card"><h2>Fertig, ${P[ME].name}!</h2><p>Warte, bis alle drei bereit sind. Dann geht es am Fernseher los.</p></div>`
     : `<div class="card"><h2>Hallo ${P[ME].name}!</h2><p>Du bist heute ${P[ME].title === 'Werkstattkünstlerin' ? 'die' : P[ME].title === 'Kräuterwichtelin' ? 'die' : 'der'} <b>${P[ME].title}</b>. Ton an, Handy nicht stumm schalten.</p><p>Gleich fragt dein Handy nach Bewegung und Mikrofon. Bitte erlauben, das brauchen wir für ein paar Aktionen.</p><button class="btn big" id="readyBtn">Bereit machen</button></div>`;
-  if (S.phase === 'intro') return `<div class="card"><h2>Schaut auf den Fernseher!</h2><p>Knut erzählt euch, was passiert ist.</p></div>`;
+  if (S.phase === 'intro') return `<div class="card center" style="--c:${P[ME].color}"><h2>Schaut auf den Fernseher!</h2><p>Knut erzählt euch, was passiert ist.</p><p class="roleBadge">${P[ME].name} · ${P[ME].title}</p></div>`;
+  if (S.phase === 'bells' || S.phase === 'bellsDone') return `<div class="card center"><h2>${STEP_TITLE.bells}</h2><p>Deine zwei Glocken. Spielt Knuts Melodie gemeinsam nach. Wer ist als Nächstes dran?</p><div class="bellBtns">${BELLS.list.map((b, i) => b.who === ME ? `<button class="bellBtn" data-b="${i}" style="--b:${b.hex}">${bellSvg(b.hex)}<span>${b.c}</span></button>` : '').join('')}</div><button class="btn ghost" id="replayBtn">Melodie nochmal hören</button></div>`;
   if (S.phase === 'door') {
     if (S.cipherOk) return `<div class="card center"><h2>Alle gleichzeitig halten!</h2><p>Drückt eure Schneeflocke zusammen und lasst nicht los, bis die Tür aufspringt.</p><button class="holdBtn" id="holdBtn" aria-label="Gedrückt halten">${glyph('flake', '#0b1220')}</button></div>`;
     return `<div class="card"><h2>${STEP_TITLE.door}</h2><p>Dein Teil der Wichtelschrift. Die anderen haben die restlichen Zeichen.</p><div class="key">${CIPHER.keys[ME].map(l => `<div>${glyph(CIPHER.map[l], '#fff3c4')}<b>${l}</b></div>`).join('')}</div>${shareBtn('key')}${answerBox('door', 'Lösungswort')}</div>`;
@@ -22,6 +23,7 @@ function taskHtml(S) {
   if (S.phase === 'code' || S.phase === 'photo') return `<div class="card center"><h2>Geschafft!</h2>${p ? `<div class="code">${p.order.map(r => `<div><b>${esc(S.digits[r] != null ? S.digits[r] : '?')}</b><span>${r === 'knut' ? 'Knut' : P[r].name}</span></div>`).join('')}</div>` : ''}<p class="go">Ab zur Kiste!</p></div>`;
   if (S.phase !== 'mid') return '';
   if (st === 'sled') return `<div class="card game"><h2>${STEP_TITLE.sled}</h2><p>Handy flach halten und kippen. Weich den Bäumen aus!</p><canvas id="sledCv" width="360" height="460"></canvas><p class="small">Kippen klappt nicht? Links oder rechts auf das Bild tippen.</p></div>`;
+  if (st === 'hunt') return `<div class="card"><h2>${STEP_TITLE.hunt}</h2><p>Knut hat seine Trainernotizen irgendwo im <b>echten</b> Wohnzimmer versteckt. Darauf steht ein Wort.</p><p class="where">${esc(S.cfg.huntWhere || HUNT.where)}</p>${answerBox('hunt', 'Wort vom Zettel')}</div>`;
   if (st === 'shed') return `<div class="card center"><h2>${STEP_TITLE.shed}</h2>${icon('schluessel', 'bigIcon dim')}<p>Das Schloss am Schuppen ist aus Holz geschnitzt. Ohne passenden Holzschlüssel geht hier nichts.</p><p class="small">Wer bastelt bei euch eigentlich so etwas?</p></div>`;
   if (st === 'team') { const n = teamNumbers(p ? p.eric : 7); return `<div class="card"><h2>${STEP_TITLE.team}</h2><p>Im Schuppen hängt das Mannschaftsfoto von Knuts Rentier-Elf. Die Ziffer für die Kiste ist die Rückennummer des Stürmers.</p><div class="team">${TEAM.names.map(x => `<div><b>${n[x]}</b><span>${x}</span></div>`).join('')}</div><p class="small">Positionen von hinten nach vorne: Tor, Abwehr, Mittelfeld, Sturm.</p><ul>${TEAM.clues.map(c => `<li>${esc(c)}</li>`).join('')}</ul>${shareBtn('team')}${answerBox('team', 'Nummer', 'digit')}</div>`; }
   if (st === 'herbs') {
@@ -53,9 +55,9 @@ function invHtml(S) {
 function phRender() {
   const S = PH.S; if (!S) return;
   const st = S.step[ME], drawing = S.phase === 'mid' && S.step.hase === 'draw' && S.inv.hase.includes('pinsel') && ME !== 'hase';
-  const key = [S.phase, S.cipherOk, st, S.herbsOk, (S.inv[ME] || []).join(), S.digits[ME], S.cfg.code, S.ready[ME], PH.ready].join('|');
+  const key = [S.phase, S.cfg.huntWhere, S.cipherOk, st, S.herbsOk, (S.inv[ME] || []).join(), S.digits[ME], S.cfg.code, S.ready[ME], PH.ready].join('|');
   if (key !== PH.key) { stopGames(); PH.key = key; $('task').innerHTML = taskHtml(S); bindTask(S); }
-  $('guessBox').hidden = !drawing;
+  $('guessBox').hidden = !drawing; turnBar(S);
   $('notes').innerHTML = notesHtml(S); $('inv').innerHTML = invHtml(S);
   const h = S.hint[ME]; if (h && h.n !== PH.hintN && h.step === st) { PH.hintN = h.n; $('hintBox').innerHTML = `<b>Tipp</b> ${esc(h.t)}`; $('hintBox').hidden = false; sfx('bell'); buzz(80); }
   if (h && h.step !== st) $('hintBox').hidden = true;
@@ -72,6 +74,8 @@ function bindTask(S) {
   document.querySelectorAll('#task .herb').forEach(b => b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; if (on && document.querySelectorAll('#task .herb[aria-pressed=true]').length >= 3) return phToast('Genau drei Zutaten, nicht mehr.'); b.setAttribute('aria-pressed', on); sfx('klick'); });
   const hg = $('herbGo'); if (hg) hg.onclick = () => { const v = [...document.querySelectorAll('#task .herb[aria-pressed=true]')].map(b => b.dataset.h); if (v.length !== 3) return phToast('Wähle genau drei Zutaten.'); tvSend({ k: 'ans', step: 'herbs', v }); };
   const hb = $('holdBtn'); if (hb) bindHold(hb);
+  document.querySelectorAll('#task .bellBtn').forEach(b => b.onclick = () => { audioInit(); bellTone(+b.dataset.b); buzz(30); tvSend({ k: 'bell', b: +b.dataset.b }); b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); });
+  const rp = $('replayBtn'); if (rp) rp.onclick = () => { tvSend({ k: 'replay' }); phToast('Schaut und hört zum Fernseher!'); };
   if ($('sledCv')) startSled(); if ($('kessel')) startShake(); if ($('drawCvP')) startDraw(); if ($('paintTop')) startPaint(S); if ($('micBtn')) startBlow();
 }
 function getReady() {
@@ -115,4 +119,19 @@ function bootPhone() {
     status: on => { $('phConn').className = 'dot ' + (on ? 'on' : ''); }
   });
   setInterval(() => { const S = PH.S; if (!S) return; const rem = S.phase === 'lobby' || S.phase === 'intro' ? GAME_MIN * 60000 : (S.phase === 'code' || S.phase === 'photo' ? GAME_MIN * 60000 - S.endMs : phRemaining(S)); const t = $('phTimer'); t.textContent = fmt(rem); t.className = rem <= 0 ? 'over' : rem <= 60000 ? 'last' : ''; }, 500);
+}
+
+/* Klarer Balken oben: Bin ich dran, oder warte ich auf jemanden? */
+function turnBar(S) {
+  const el = $('phTurn'); if (!el) return; let t = '', cls = '';
+  if (S.phase === 'door') { t = 'Alle zusammen: die Tür'; cls = 'all'; }
+  else if (S.phase === 'bells' || S.phase === 'bellsDone') { t = 'Alle zusammen: das Glockenspiel'; cls = 'all'; }
+  else if (S.phase === 'finale') { t = 'Alle zusammen: Knut auftauen'; cls = 'all'; }
+  else if (S.phase === 'mid') {
+    const w = waitFor(S, ME), st = S.step[ME];
+    if (w) { t = 'Du wartest auf ' + w.what + ' von ' + P[w.from].name + '. Sag Bescheid!'; cls = 'wait'; }
+    else if (st === 'done') { t = 'Du bist fertig. Hilf den anderen!'; cls = 'fin'; }
+    else { t = 'Du bist dran: ' + (STEP_TITLE[st] || ''); cls = 'go'; }
+  }
+  el.hidden = !t; el.textContent = t; el.className = 'turn ' + cls;
 }

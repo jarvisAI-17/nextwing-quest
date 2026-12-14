@@ -1,11 +1,11 @@
 /* Fernseher als Gastgeber: hält den Spielstand, prüft Antworten, verteilt Gegenstände */
 let S = null;
 const LIVE = { holds: {}, holdSince: 0, sled: 0, shake: 0, blow: {}, share: null, drawn: false, lastProgress: Date.now() };
-const MILESTONES = 8;
+const MILESTONES = 10;
 function fresh(cfg) {
   return {
-    v: 3, phase: 'lobby', paused: false, resumeAt: 0, t0: 0, acc: 0, run: false, now: Date.now(), endMs: 0,
-    cfg: cfg || { code: '', tea: 'FRISCH', autoHint: true },
+    v: 4, phase: 'lobby', paused: false, resumeAt: 0, t0: 0, acc: 0, run: false, now: Date.now(), endMs: 0,
+    cfg: Object.assign({ code: '', tea: 'FRISCH', autoHint: true, hunt: HUNT.word, huntWhere: HUNT.where }, cfg || {}), introN: 0, bellPos: 0, bellN: 0, bellHit: null,
     ready: { eric: false, lotte: false, hase: false },
     step: { eric: 'door', lotte: 'door', hase: 'door' },
     inv: { eric: [], lotte: [], hase: [] },
@@ -27,8 +27,17 @@ function giveDigit(role) { const p = plan(); S.digits[role] = p ? p[role] : '?';
 function addItem(role, item) { if (!S.inv[role].includes(item)) S.inv[role].push(item); }
 function moveItem(item, to) { PLAYERS.forEach(r => { S.inv[r] = S.inv[r].filter(x => x !== item); }); addItem(to, item); }
 
-function startIntro() { if (S.phase !== 'lobby') return; S.phase = 'intro'; knut(KNUT.intro); push(); setTimeout(() => { if (S.phase === 'intro') startDoor(); }, 16000); }
-function startDoor() { S.phase = 'door'; S.run = true; S.t0 = Date.now(); S.acc = 0; knut('Die Tür hat Wichtelschrift. Jeder von euch kennt ein Drittel davon.'); musicStart(); push(); }
+/* Einleitung in drei Bildern: Geschichte, die drei Rollen, die Spielregeln */
+const INTRO = [['intro', 17500], ['introRoles', 13500], ['introRules', 13500]];
+let introT = 0;
+function startIntro() { if (S.phase !== 'lobby') return; S.phase = 'intro'; introStep(0); }
+function introStep(i) {
+  clearTimeout(introT); if (S.phase !== 'intro') return;
+  if (i >= INTRO.length) return startDoor();
+  S.introN = i; knut(KNUT[INTRO[i][0]]); push();
+  introT = setTimeout(() => { if (!S.paused) introStep(i + 1); else introT = setTimeout(function w() { if (S.paused) introT = setTimeout(w, 500); else introStep(i + 1); }, 500); }, INTRO[i][1]);
+}
+function startDoor() { clearTimeout(introT); S.phase = 'door'; S.run = true; S.t0 = Date.now(); S.acc = 0; knut('Die Tür hat Wichtelschrift. Jeder von euch kennt ein Drittel davon.'); musicStart(); push(); }
 function openDoor() {
   S.phase = 'mid'; S.step = { eric: 'sled', lotte: 'herbs', hase: 'tea' }; milestone(); knut(KNUT.doorOpen); sfx('door'); feed('Die Werkstatt-Tür ist offen.'); push();
 }
@@ -37,7 +46,30 @@ function settle() {
   const has = (r, i) => S.inv[r].includes(i);
   if (S.step.eric === 'shed' && has('eric', 'schluessel')) { S.step.eric = 'team'; knut(KNUT.shedOpen); sfx('lock'); }
   if (S.step.lotte === 'herbs' && S.herbsOk && has('lotte', 'minze')) { S.step.lotte = 'shake'; }
-  if (PLAYERS.every(r => S.step[r] === 'done')) { S.phase = 'finale'; S.step = { eric: 'blow', lotte: 'blow', hase: 'blow' }; knut(KNUT.finale); feed('Alle Rätsel gelöst. Jetzt Knut auftauen!'); }
+  if (PLAYERS.every(r => S.step[r] === 'done')) startBells();
+}
+/* Glockenspiel: Knut spielt vor, alle spielen gemeinsam nach. Ein falscher Ton und es geht von vorn los. */
+let bellWrongAt = 0;
+function startBells() {
+  S.phase = 'bells'; S.step = { eric: 'bells', lotte: 'bells', hase: 'bells' }; S.bellPos = 0; S.bellHit = null;
+  knut(KNUT.bellsStart); feed('Alle Rätsel gelöst. Jetzt das Glockenspiel!'); LIVE.lastProgress = Date.now();
+  setTimeout(() => { if (S.phase === 'bells') playMelody(); }, 11000);
+}
+function onBell(from, b) {
+  b = +b; const bell = BELLS.list[b]; if (S.phase !== 'bells' || !bell || bell.who !== from) return;
+  S.bellN++; S.bellHit = { b, n: S.bellN };
+  if (b === BELLS.seq[S.bellPos]) {
+    S.bellPos++;
+    if (S.bellPos >= BELLS.seq.length) { milestone(); knut(KNUT.bellsOk); sfx('fanfare'); feed('Die Glocken klingen wieder.'); S.phase = 'bellsDone'; setTimeout(startFinale, 6500); }
+  } else {
+    S.bellHit.bad = true; S.bellPos = 0; send(from, { k: 'wrong' });
+    if (Date.now() - bellWrongAt > 6000) { bellWrongAt = Date.now(); knut(KNUT.bellsWrong); }
+  }
+  push();
+}
+function startFinale() {
+  if (S.phase !== 'bellsDone' && S.phase !== 'bells') return;
+  S.phase = 'finale'; S.step = { eric: 'blow', lotte: 'blow', hase: 'blow' }; knut(KNUT.finale); feed('Jetzt Knut auftauen!'); push();
 }
 function finish() {
   S.phase = 'code'; S.melt = 1; S.endMs = elapsed(); S.acc = S.endMs; S.run = false; MUSIC.fast = false;
@@ -59,6 +91,9 @@ function onAnswer(role, step, v) {
   if (step === 'tea') {
     if (norm(v) && norm(v) === norm(S.cfg.tea)) { addItem('hase', 'minze'); S.step.hase = 'draw'; milestone(); knut(KNUT.minzeHase); sfx('find'); feed('Hase hat die echte Pfefferminze gefunden.'); }
     else return wrong(role, WRONG.hase);
+  } else if (step === 'hunt') {
+    if (norm(v) && norm(v) === norm(S.cfg.hunt)) { S.step.eric = 'shed'; milestone(); sfx('find'); feed('Eric hat Knuts Trainernotizen gefunden.'); }
+    else return wrong(role, WRONG.eric);
   } else if (step === 'herbs') {
     const got = (Array.isArray(v) ? v : []).slice().sort().join('|');
     if (got === HERBS.ok.slice().sort().join('|')) { if (!S.herbsOk) milestone(); S.herbsOk = true; sfx('ok'); feed('Lotte kennt das Rezept.'); if (!S.inv.lotte.includes('minze')) knut(KNUT.herbsOk); }
@@ -74,7 +109,7 @@ function onAnswer(role, step, v) {
 }
 function onDone(role, what) {
   if (S.phase !== 'mid') return;
-  if (what === 'sled' && S.step.eric === 'sled') { addItem('eric', 'pinsel'); S.notes.eric.push('herbSnow'); S.step.eric = 'shed'; S.gotPinsel = Date.now(); milestone(); knut(KNUT.sledDone); sfx('find'); feed('Eric hat im Schnee einen Zauberpinsel gefunden.'); }
+  if (what === 'sled' && S.step.eric === 'sled') { addItem('eric', 'pinsel'); S.notes.eric.push('herbSnow'); S.step.eric = 'hunt'; setTimeout(() => { if (S.step.eric === 'hunt') { knut(KNUT.huntStart); push(); } }, 7500); S.gotPinsel = Date.now(); milestone(); knut(KNUT.sledDone); sfx('find'); feed('Eric hat im Schnee einen Zauberpinsel gefunden.'); }
   if (what === 'shake' && S.step.lotte === 'shake') { S.step.lotte = 'done'; addItem('lotte', 'farbe'); giveDigit('lotte'); milestone(); knut(KNUT.shakeDone); feed('Lottes Trank ist fertig.'); }
   settle(); push();
 }
@@ -95,7 +130,7 @@ function onGuess(role, v) {
 }
 function giveHint(role) {
   let step = S.step[role]; if (!step || step === 'done') return;
-  if (step === 'door' || step === 'blow') { PLAYERS.forEach(r => hintTo(r, step)); }
+  if (step === 'door' || step === 'blow' || step === 'bells') { PLAYERS.forEach(r => hintTo(r, step)); }
   else hintTo(role, step);
   push();
 }
@@ -122,6 +157,8 @@ function onMsg(from, d) {
     case 'hold': LIVE.holds[from] = d.on ? Date.now() : 0; break;
     case 'sled': LIVE.sled = Math.max(0, Math.min(1, +d.p || 0)); drawLive(); break;
     case 'shake': LIVE.shake = Math.max(0, Math.min(1, +d.p || 0)); drawLive(); break;
+    case 'bell': onBell(from, d.b); break;
+    case 'replay': if (S.phase === 'bells') playMelody(); break;
     case 'blow': LIVE.blow[from] = { l: Math.max(0, Math.min(1, +d.l || 0)), at: Date.now() }; break;
     case 'draw': if (S.step.hase === 'draw' && from === 'hase') { drawStroke(d); if (!LIVE.drawn) { LIVE.drawn = true; knut(KNUT.drawStart); pushSoon(); } } break;
     case 'share': onShare(from, d); break;
@@ -134,24 +171,26 @@ function onShare(from, d) {
 }
 function onGM(d) {
   switch (d.a) {
-    case 'cfg': S.cfg = { code: String(d.code || '').replace(/\D/g, '').slice(0, 4), tea: String(d.tea || 'FRISCH').slice(0, 30), autoHint: d.autoHint !== false }; push(); break;
-    case 'start': if (S.phase === 'lobby') startIntro(); else if (S.phase === 'intro') startDoor(); break;
+    case 'cfg': S.cfg = { code: String(d.code || '').replace(/\D/g, '').slice(0, 4), tea: String(d.tea || 'FRISCH').slice(0, 30), autoHint: d.autoHint !== false, hunt: String(d.hunt || HUNT.word).slice(0, 30), huntWhere: String(d.huntWhere || HUNT.where).slice(0, 160) }; push(); break;
+    case 'start': if (S.phase === 'lobby') startIntro(); else if (S.phase === 'intro') introStep(S.introN + 1); break;
     case 'pause': pause(); break;
     case 'resume': resume(); break;
     case 'hint': if (PLAYERS.includes(d.role)) giveHint(d.role); break;
     case 'give': if (ITEMS[d.item]) { moveItem(d.item, ITEMS[d.item].to); S.fly = { item: d.item, from: 'knut', to: ITEMS[d.item].to, n: (S.fly ? S.fly.n : 0) + 1 }; feed('Die Spielleitung hat ' + ITEMS[d.item].name + ' zugestellt.'); settle(); push(); } break;
     case 'skip': skip(d.role); break;
     case 'photo': startPhoto(); break;
-    case 'reset': hush(); MUSIC.fast = false; S = fresh(S.cfg); Object.assign(LIVE, { holds: {}, sled: 0, shake: 0, blow: {}, share: null, drawn: false }); clearDrawing(); push(); break;
+    case 'reset': hush(); clearTimeout(introT); MUSIC.fast = false; S = fresh(S.cfg); Object.assign(LIVE, { holds: {}, sled: 0, shake: 0, blow: {}, share: null, drawn: false }); clearDrawing(); push(); break;
   }
 }
 function skip(role) {
   if (S.phase === 'intro') return startDoor();
   if (S.phase === 'door') { if (!S.cipherOk) { S.cipherOk = true; push(); } else openDoor(); return; }
+  if (S.phase === 'bells' || S.phase === 'bellsDone') { if (S.phase === 'bells') milestone(); S.phase = 'bellsDone'; return startFinale(); }
   if (S.phase === 'finale') return finish();
   if (S.phase !== 'mid' || !PLAYERS.includes(role)) return;
   const st = S.step[role], p = plan();
   if (st === 'sled') return onDone('eric', 'sled');
+  if (st === 'hunt') return onAnswer('eric', 'hunt', S.cfg.hunt);
   if (st === 'shed') { moveItem('schluessel', 'eric'); settle(); return push(); }
   if (st === 'team') return onAnswer('eric', 'team', p ? p.eric : '');
   if (st === 'herbs') { if (!S.herbsOk) { S.herbsOk = true; milestone(); } moveItem('minze', 'lotte'); settle(); return push(); }

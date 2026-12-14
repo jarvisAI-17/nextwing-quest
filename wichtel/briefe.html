@@ -28,7 +28,7 @@ body{margin:0;background:#e6ecf6;color:#0e1526;font:16px/1.55 Manrope,system-ui,
 </style>
 </head>
 <body>
-<div class="bar"><b>Drei Briefe von Knut</b><span>Je eine Seite pro Umschlag.</span><button onclick="print()">Drucken</button></div>
+<div class="bar"><b>Drei Briefe von Knut und Erics Versteck-Zettel</b><span>Je eine Seite pro Umschlag, die letzte Seite verstecken.</span><button onclick="print()">Drucken</button></div>
 <div id="pages"></div>
 <script src="qrcode.js"></script>
 <script src="data.js"></script>
@@ -50,7 +50,14 @@ document.getElementById('pages').innerHTML = PLAYERS.map(r => {
       <p>Wir haben dreißig Minuten. Ich bin eingefroren. Beeilt euch also bitte.</p></div>
     <div class="foot">${q.createSvgTag({ cellSize: 6, margin: 1, scalable: true })}<div><p class="sig">Grummelige Grüße,<br>Knut</p><p>Rentier-Chef, derzeit im Eisblock</p><p style="margin-top:4mm;font-size:10pt;color:#535e73">Code erst am Heiligabend scannen.</p></div></div>
   </section>`;
-}).join('');
+}).join('') + `<section class="page" style="--c:#4d7cff">
+    <div class="head"><b>Knuts Trainernotizen</b><span>FÜR ERIC · VERSTECKEN</span></div>
+    <div class="text" style="align-content:center;justify-items:center;text-align:center">
+      <p style="font-size:14pt">Geheime Taktik der Rentier-Elf. Nicht weitersagen.</p>
+      <h1 style="font-size:64pt;letter-spacing:.06em;margin:8mm 0">${HUNT.word}</h1>
+      <p style="font-size:14pt">Eric: Gib dieses Wort auf deinem Handy ein.</p></div>
+    <div class="foot" style="grid-template-columns:1fr"><p style="font-size:10pt;color:#535e73">Für Stefan: Diese Seite falten und dort verstecken, wo der Ortshinweis hinführt (Standard: „${HUNT.where}“). Wort und Ort kannst du in der Spielleitung ändern, das Wort auf dem Zettel muss dann passen.</p></div>
+  </section>`;
 </script>
 </body>
 </html>

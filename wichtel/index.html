@@ -183,6 +183,31 @@ body[data-phase=intro] #bubble,body[data-phase=finale] #knutBox,body[data-phase=
 .warn{color:var(--gold);font-weight:700}
 code{font-size:12px;color:var(--sky);overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+/* Neue Teile: Rollen-Intro, Spielregeln, Glockenspiel, Dran-Balken, Wartende hervorheben */
+.introRoles,.introRules{height:100%;display:grid;align-content:center;gap:3vh;text-align:center}
+.introRoles h2,.introRules h2{font:800 4.6vh Outfit,system-ui,sans-serif}
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vw}
+.role{background:var(--raised);border-top:12px solid var(--c);border-radius:20px;padding:3vh 1vw;display:grid;gap:1vh;justify-items:center;opacity:0;animation:roleIn .7s ease forwards}
+.role b{font:800 5vh Outfit,system-ui,sans-serif;color:var(--c)}.role span{font-size:2.6vh}.roleIco{width:10vh;height:10vh}
+@keyframes roleIn{from{opacity:0;transform:translateY(3vh) scale(.95)}to{opacity:1;transform:none}}
+.introRules ol{text-align:left;margin:0 auto;max-width:60vw;display:grid;gap:2.2vh;font-size:3vh;line-height:1.3;padding-left:1.4em}
+.bellsTv{height:100%;display:grid;align-content:center;gap:3vh;text-align:center}
+.bellsTv h2{font:800 4.4vh Outfit,system-ui,sans-serif}
+.bellRow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1.2vw}
+.bellTv{display:grid;justify-items:center;gap:.6vh;transform-origin:50% 10%}.bellTv svg{width:100%;max-height:18vh}.bellTv span{font:700 2.2vh Manrope,system-ui,sans-serif}
+.bellTv.ring{animation:ring .7s ease}.bellTv.bad{animation:bad .5s ease}
+@keyframes ring{0%{transform:rotate(0) scale(1);filter:none}20%{transform:rotate(-14deg) scale(1.18);filter:drop-shadow(0 0 2.5vh var(--b))}50%{transform:rotate(10deg) scale(1.12)}100%{transform:none;filter:none}}
+@keyframes bad{0%,100%{transform:none}25%{transform:translateX(-1.4vw)}75%{transform:translateX(1.4vw)}}
+.bellDots{display:flex;gap:1.2vw;justify-content:center}.bellDots i{width:3vh;height:3vh;border-radius:50%;border:3px solid var(--gold)}.bellDots i.on{background:var(--gold)}
+.bellBtns{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+.bellBtn{background:var(--sunken);border:4px solid var(--b);border-radius:20px;padding:12px;display:grid;justify-items:center;gap:6px;color:var(--ink);font:800 18px Outfit,system-ui,sans-serif;touch-action:manipulation}
+.bellBtn svg{width:70%}.bellBtn.hit{animation:ring .5s ease}
+.turn{margin:0 0 12px;padding:12px 14px;border-radius:14px;font:800 17px/1.25 Outfit,system-ui,sans-serif;background:var(--raised);border-left:8px solid var(--c)}
+.turn.go{background:var(--c);color:var(--night)}.turn.wait{border-left-color:var(--gold);color:var(--gold)}.turn.fin{border-left-color:#5fd3a0;color:#5fd3a0}.turn.all{background:var(--gold);color:var(--night);border-left-color:var(--gold)}
+.where{background:var(--sunken);border:2px dashed var(--gold);border-radius:12px;padding:12px;font-weight:700}
+.roleBadge{display:inline-block;background:var(--c);color:var(--night);font:800 18px Outfit,system-ui,sans-serif;padding:8px 14px;border-radius:12px}
+.pc.wait,.lane.wait{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold) inset}.pc.wait .pcS,.lane.wait span{color:var(--gold);font-weight:800}
+.pc.act{transform:translateY(-.6vh)}
 </style>
 </head>
 <body>
@@ -198,6 +223,7 @@ code{font-size:12px;color:var(--sky);overflow-wrap:anywhere}
 </div>
 <div id="ph" hidden>
   <header class="phh"><div><b id="phName"></b><span id="phTitle"></span></div><div id="phTimer">30:00</div><span id="phConn" class="dot"></span></header>
+  <div id="phTurn" class="turn" hidden></div>
   <div id="hintBox" hidden></div>
   <form id="guessBox" hidden><b>Was malt Hase gerade?</b><div class="ans"><input id="guessIn" autocomplete="off" placeholder="Dein Tipp" aria-label="Was malt Hase"><button class="btn">Raten</button></div></form>
   <main id="task"><div class="card"><h2>Verbinde …</h2></div></main>

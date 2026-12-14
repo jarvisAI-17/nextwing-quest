@@ -35,10 +35,20 @@ const HERBS = {
   ericClue: 'Notiz im Schnee: „Gegen kalte Rentiernasen hilft nur, was einen kühlen Kopf macht.“',
   haseClue: 'Zettel am Pinselglas: „Ohne Salbei wird das nix. Und Salbei verträgt sich nicht mit Ringelblume.“'
 };
+/* Gemeinsames Glockenspiel vor dem Finale: jeder hat zwei Glocken, die Melodie wechselt zwischen allen dreien. */
+const BELLS = {
+  list: [
+    { c: 'Rot', hex: '#e0413a', n: 72, who: 'eric' }, { c: 'Gelb', hex: '#f5c451', n: 74, who: 'hase' }, { c: 'Grün', hex: '#3fae6a', n: 76, who: 'lotte' },
+    { c: 'Blau', hex: '#4d7cff', n: 79, who: 'eric' }, { c: 'Lila', hex: '#a26bff', n: 81, who: 'lotte' }, { c: 'Orange', hex: '#ff6a1f', n: 84, who: 'hase' }
+  ],
+  seq: [3, 2, 1, 0, 4, 5]
+};
+/* Echtes Versteck für Eric: ein Zettel im Wohnzimmer, Wort und Ort stellt die Spielleitung ein. */
+const HUNT = { word: 'ABSEITS', where: 'Schau dort, wo bei euch die Fernbedienung liegt.' };
 const DRAW_WORD = { show: 'SCHLÜSSEL', ok: ['schluessel', 'schlussel', 'schlüssel', 'holzschluessel', 'holzschlüssel', 'holzschlussel', 'key', 'türschlüssel', 'tuerschluessel'] };
 const STEP_TITLE = {
   door: 'Die verriegelte Tür', sled: 'Schlittenfahrt', shed: 'Der Schlittenschuppen', team: 'Die Rentier-Aufstellung',
-  herbs: 'Der Heiltrank', shake: 'Trank mischen', tea: 'Die Pfefferminz-Spur', draw: 'Der gemalte Schlüssel', paint: 'Das Leuchtgemälde', blow: 'Knut auftauen', done: 'Fertig'
+  herbs: 'Der Heiltrank', shake: 'Trank mischen', tea: 'Die Pfefferminz-Spur', draw: 'Der gemalte Schlüssel', paint: 'Das Leuchtgemälde', hunt: 'Knuts Trainernotizen', bells: 'Das Glockenspiel', blow: 'Knut auftauen', done: 'Fertig'
 };
 
 /* Tipps je Schritt, in steigender Deutlichkeit */
@@ -52,6 +62,8 @@ const HINTS = {
   tea: ['Irgendwo im Wohnzimmer hängt ein echter Teebeutel. Was trinkst du am liebsten?', 'Schau beim Weihnachtsbaum. Auf dem Etikett am Faden steht das Wort.'],
   draw: ['Male den Gegenstand groß und einfach. Kein Text!', 'Eric und Lotte raten auf ihren Handys. Es öffnet Türen …'],
   paint: ['Reibe mit dem Finger über das ganze Bild, dann leuchten Sterne auf.', 'Die leuchtenden Sterne bilden zusammen eine Ziffer.'],
+  hunt: ['Der Zettel liegt wirklich im Wohnzimmer, nicht im Handy. Lies den Ortshinweis nochmal genau.', 'Frag die Spielleitung: warm oder kalt?'],
+  bells: ['Hört euch die Melodie nochmal an, der Knopf ist auf jedem Handy.', 'Sagt laut an, welche Farbe als Nächstes kommt, und wer sie hat.', 'Reihenfolge: Blau, Grün, Gelb, Rot, Lila, Orange.'],
   blow: ['Alle drei gleichzeitig ins Mikrofon pusten, unten am Handy.', 'Klappt das Pusten nicht, tippt schnell auf den Knopf.']
 };
 
@@ -59,6 +71,12 @@ const HINTS = {
 const KNUT = {
   lobby: ['Na endlich. Ich friere hier seit dem Sommer fest.', 'Scannt eure Codes. Ich warte. Wie immer.'],
   intro: 'Heiligabend, kurz vor Mitternacht. Der Weihnachtsmann hat sich aus seiner eigenen Werkstatt ausgesperrt. Drinnen liegt das wichtigste Geschenk des Jahres. Nur drei Wichtel-Spezialisten können die Tür noch öffnen. Ihr habt dreißig Minuten.',
+  introRoles: 'Ich bin Knut, Rentier-Chef. Und ihr seid meine Retter: Eric, der Schlittenläufer. Lotte, die Kräuterwichtelin. Und Hase, die Werkstattkünstlerin.',
+  introRules: 'Jeder von euch hat andere Hinweise auf dem Handy. Also redet miteinander! Gegenstände verschickt ihr mit einem Antippen. Und hier seht ihr, wer gerade wartet.',
+  huntStart: 'Eric, meine Trainernotizen liegen irgendwo im echten Wohnzimmer. Such sie!',
+  bellsStart: 'Fast geschafft. Aber die Glocken im Turm sind verstimmt. Hört gut zu und spielt mir die Melodie nach. Jeder hat zwei Glocken.',
+  bellsWrong: 'Schief. Nochmal von vorn.',
+  bellsOk: 'Herrlich. Fast so schön wie mein Gegrummel.',
   doorOk: 'Mistelzweig. Romantisch. Jetzt alle gleichzeitig drücken. Aber bitte ohne Knutschen.',
   doorOpen: 'Die Tür ist auf! Ich bin trotzdem noch eingefroren, falls das wen interessiert.',
   wrong: ['Nö.', 'Knapp daneben ist auch vorbei.', 'Hat das Rentier gerade gelacht? Ja.', 'Versuch es nochmal. Ich hab ja Zeit. Ich bin eingefroren.', 'Wenn das richtig war, fress ich meinen Schlitten.'],
@@ -112,3 +130,14 @@ function norm(s) { return String(s || '').toLowerCase().trim().replace(/ä/g, 'a
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const NOTES = { team: TEAM.lotteClue, herbSnow: HERBS.ericClue, herbGlass: HERBS.haseClue };
 const NOTE_FOR = { team: 'eric', herbSnow: 'lotte', herbGlass: 'lotte' };
+
+/* Wartet diese Person gerade auf einen Gegenstand von jemand anderem? */
+function waitFor(S, r) {
+  if (!S || S.phase !== 'mid') return null; const st = S.step[r], has = i => S.inv[r].includes(i);
+  const w = (item) => ({ item, what: ({ schluessel: 'den Holzschlüssel', minze: 'die Pfefferminze', pinsel: 'den Zauberpinsel', farbe: 'die Leuchtfarbe' })[item], from: ITEMS[item].from });
+  if (st === 'shed' && !has('schluessel')) return w('schluessel');
+  if (st === 'herbs' && S.herbsOk && !has('minze')) return w('minze');
+  if (st === 'draw' && !has('pinsel')) return w('pinsel');
+  if (st === 'paint' && !has('farbe')) return w('farbe');
+  return null;
+}
