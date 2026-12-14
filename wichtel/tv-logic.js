@@ -172,8 +172,9 @@ function tick() {
   }
   if (S.phase === 'finale') {
     const lv = PLAYERS.map(r => LIVE.blow[r] && now - LIVE.blow[r].at < 700 ? LIVE.blow[r].l : 0);
-    const all3 = lv.every(x => x > .18), sum = lv.reduce((a, b) => a + b, 0);
-    S.melt = Math.min(1, S.melt + dt * (all3 ? .05 + .03 * sum : .006 * sum));
+    const all3 = lv.every(x => x > .15), sum = lv.reduce((a, b) => a + b, 0);
+    /* Jeder Puster taut mit, gemeinsam geht es deutlich schneller */
+    S.melt = Math.min(1, S.melt + dt * (.05 * sum + (all3 ? .06 : 0)));
     if (S.melt >= 1) finish();
   }
   if (S.phase === 'lobby' && PLAYERS.every(r => S.ready[r]) && TV.armed) { if (!LIVE.autoAt) LIVE.autoAt = now + 3500; else if (now > LIVE.autoAt) { LIVE.autoAt = 0; startIntro(); } } else LIVE.autoAt = 0;

@@ -81,19 +81,20 @@ function shareCanvas() {
 }
 
 function startBlow() {
-  let lvl = 0, boost = 0, an = null, buf = null, stream = null, run = true, sent = 0; const bar = $('myBlow');
+  let lvl = 0, boost = 0, floor = null, an = null, buf = null, stream = null, run = true, sent = 0; const bar = $('myBlow');
   $('micBtn').onclick = async () => {
     audioInit();
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
     catch (e) { phToast('Kein Mikrofon erlaubt. Dann bitte unten schnell tippen.'); return; }
-    const src = AU.ctx.createMediaStreamSource(stream); an = AU.ctx.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize); src.connect(an);
+    const src = AU.ctx.createMediaStreamSource(stream); an = AU.ctx.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize); src.connect(an); if (AU.ctx.state === 'suspended') AU.ctx.resume();
     $('micBtn').textContent = 'Mikrofon ist an, pusten!'; $('micBtn').disabled = true;
   };
-  $('rubBtn').onclick = () => { boost = Math.min(1, boost + .35); };
+  $('rubBtn').onclick = () => { audioInit(); boost = Math.min(1, boost + .3); };
   const loop = () => {
     if (!run) return;
-    let raw = 0; if (an) { an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i]; raw = Math.max(0, Math.min(1, (Math.sqrt(s / buf.length) - .02) / .12)); }
-    boost = Math.max(0, boost - .02); lvl += (Math.max(raw, boost) - lvl) * .3; bar.style.width = Math.round(lvl * 100) + '%';
+    let raw = 0; if (an) { an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i]; const rms = Math.sqrt(s / buf.length);
+      floor = floor == null ? rms : Math.min(floor * 1.0005 + .00001, Math.max(floor * .98, rms)); raw = Math.max(0, Math.min(1, (rms - floor * 1.6 - .004) / .06)); }
+    boost = Math.max(0, boost - .008); lvl += (Math.max(raw, boost) - lvl) * .3; bar.style.width = Math.round(lvl * 100) + '%';
     const now = performance.now(); if (now - sent > 150 && !paused()) { sent = now; tvSend({ k: 'blow', l: +lvl.toFixed(2) }); }
     requestAnimationFrame(loop);
   };
