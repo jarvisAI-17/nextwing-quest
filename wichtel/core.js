@@ -96,15 +96,33 @@ const TUNES = [
   { mel: [[67, 3], [69, 1], [67, 2], [64, 6], [67, 3], [69, 1], [67, 2], [64, 6], [74, 4], [74, 2], [71, 6], [72, 4], [72, 2], [67, 6], [69, 4], [69, 2], [72, 3], [71, 1], [69, 2], [67, 3], [69, 1], [67, 2], [64, 6], [69, 4], [69, 2], [72, 3], [71, 1], [69, 2], [67, 3], [69, 1], [67, 2], [64, 6], [74, 4], [74, 2], [77, 3], [74, 1], [71, 2], [72, 6], [76, 6], [72, 3], [67, 1], [64, 2], [67, 3], [65, 1], [62, 2], [60, 12], [0, 6]],
     bass: [48, 48, 43, 48, 53, 48, 53, 48, 43, 48, 48, 48, 48], bar: 12, beat: .28 }
 ];
+/* Warmer Spieluhr-Klang: wenige weiche Obertöne, Tiefpass und etwas Hall statt reiner Sinustöne */
+function musChain() {
+  if (AU.mbus) return AU.mbus;
+  const c = AU.ctx, lp = c.createBiquadFilter(), dry = c.createGain(), wet = c.createGain(), cv = c.createConvolver();
+  lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = .5;
+  const len = c.sampleRate * 2.2, ir = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+  cv.buffer = ir; dry.gain.value = .8; wet.gain.value = .35;
+  lp.connect(dry); lp.connect(cv); cv.connect(wet); dry.connect(AU.mus); wet.connect(AU.mus);
+  AU.wave = c.createPeriodicWave(new Float32Array([0, 1, .28, .1, .04, .02]), new Float32Array(6));
+  return AU.mbus = lp;
+}
+function mnote(f, t, d, v) {
+  const c = AU.ctx, os = c.createOscillator(), g = c.createGain();
+  os.setPeriodicWave(AU.wave); os.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+  os.connect(g); g.connect(musChain()); os.start(t); os.stop(t + d + .05);
+}
 function musicStart() {
-  if (!AU.ctx || MUSIC.on) return; MUSIC.on = true; MUSIC.t = AU.ctx.currentTime + .3;
+  if (!AU.ctx || MUSIC.on) return; musChain(); MUSIC.on = true; MUSIC.t = AU.ctx.currentTime + .3;
   let song = 0, n = 0, b = 0, x = 0;
   const loop = () => {
     if (!MUSIC.on) return;
     while (MUSIC.t < AU.ctx.currentTime + 1.5) {
       const T = TUNES[song], sp = MUSIC.fast ? .6 : 1, beat = T.beat * sp, [note, len] = T.mel[n];
-      if (AU.on && note) { tone(mf(note), MUSIC.t, 1.4, { v: .13, r: 1.4, dest: AU.mus }); tone(mf(note + 12), MUSIC.t, .5, { v: .03, r: .5, dest: AU.mus }); }
-      if (AU.on && Math.abs(x % T.bar) < .001 && T.bass[b]) { tone(mf(T.bass[b]), MUSIC.t, T.bar * beat * .9, { v: .09, r: 2, dest: AU.mus }); tone(mf(T.bass[b] + 7), MUSIC.t, T.bar * beat * .9, { v: .05, r: 2, dest: AU.mus }); }
+      if (AU.on && note) mnote(mf(note - 5), MUSIC.t, 1.6, .16);
+      if (AU.on && Math.abs(x % T.bar) < .001 && T.bass[b]) { mnote(mf(T.bass[b]), MUSIC.t, Math.min(3, T.bar * beat), .11); mnote(mf(T.bass[b] + 7), MUSIC.t + beat, Math.min(2.5, T.bar * beat), .06); }
       const step = len * beat; x += len; while (x >= T.bar * (b + 1) - .001) b++;
       MUSIC.t += step; n++;
       if (n >= T.mel.length) { n = 0; b = 0; x = 0; song = (song + 1) % TUNES.length; }
