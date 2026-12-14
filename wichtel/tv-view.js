@@ -145,7 +145,7 @@ async function runPhoto() {
 }
 /* Bedienung am Laptop */
 async function armTv() {
-  audioInit(); TV.armed = true; sfx('bell'); musicStop();
+  audioInit(); TV.armed = true; sfx('bell'); musicStart();
   try { if (navigator.wakeLock) TV.lock = await navigator.wakeLock.request('screen'); } catch (e) {}
   try { await document.documentElement.requestFullscreen(); } catch (e) {}
   TV.stageKey = ''; render(); $('arm').textContent = 'Fernseher ist bereit';
@@ -159,12 +159,12 @@ function bootTv() {
     if (!S) return; const k = e.key.toLowerCase();
     if (k === 'f') { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); }
     if (k === 'p') S.paused ? resume() : pause();
-    if (k === 'm') { AU.on = !AU.on; if (!AU.on) musicStop(); else if (S.run) musicStart(); }
+    if (k === 'm') { AU.on = !AU.on; if (!AU.on) musicStop(); else if (TV.armed) musicStart(); }
     if (k === 'v') { TTS.on = !TTS.on; if (!TTS.on) hush(); }
     if (k === ' ' && S.phase === 'lobby' && TV.armed) { e.preventDefault(); startIntro(); }
   });
   connect({
-    hello: st => { S = st && st.v === 3 ? st : fresh(st && st.cfg); if (S.run && S.phase !== 'lobby') musicStart(); push(); },
+    hello: st => { S = st && st.v === 3 ? st : fresh(st && st.cfg); if (TV.armed) musicStart(); push(); },
     msg: onMsg, presence: () => { if (S) { TV.stageKey = ''; render(); } },
     status: on => { $('conn').textContent = on ? 'live' : 'verbinde …'; $('conn').className = on ? 'on' : ''; }
   });

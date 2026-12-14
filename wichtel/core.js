@@ -87,27 +87,34 @@ const SFX = {
 function sfx(n) { if (!AU.ctx || !AU.on || !SFX[n]) return; try { SFX[n](AU.ctx.currentTime + .02); } catch (e) {} }
 function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
 
-/* Leise Spieluhr-Musik am Fernseher, in der letzten Minute schneller */
+/* Leise Spieluhr-Musik am Fernseher: Jingle Bells und Stille Nacht (gemeinfrei), in der letzten Minute schneller */
 const MUSIC = { on: false, fast: false, t: 0 };
+const TUNES = [
+  { mel: (() => { const A = [[76, 1], [76, 1], [76, 2], [76, 1], [76, 1], [76, 2], [76, 1], [79, 1], [72, 1.5], [74, .5], [76, 4], [77, 1], [77, 1], [77, 1.5], [77, .5], [77, 1], [76, 1], [76, 1], [76, .5], [76, .5]];
+      return A.concat([[76, 1], [74, 1], [74, 1], [76, 1], [74, 2], [79, 2]], A, [[79, 1], [79, 1], [77, 1], [74, 1], [72, 4], [0, 4]]); })(),
+    bass: [48, 48, 48, 48, 53, 48, 50, 55, 48, 48, 48, 48, 53, 48, 55, 48, 48], bar: 4, beat: .42 },
+  { mel: [[67, 3], [69, 1], [67, 2], [64, 6], [67, 3], [69, 1], [67, 2], [64, 6], [74, 4], [74, 2], [71, 6], [72, 4], [72, 2], [67, 6], [69, 4], [69, 2], [72, 3], [71, 1], [69, 2], [67, 3], [69, 1], [67, 2], [64, 6], [69, 4], [69, 2], [72, 3], [71, 1], [69, 2], [67, 3], [69, 1], [67, 2], [64, 6], [74, 4], [74, 2], [77, 3], [74, 1], [71, 2], [72, 6], [76, 6], [72, 3], [67, 1], [64, 2], [67, 3], [65, 1], [62, 2], [60, 12], [0, 6]],
+    bass: [48, 48, 43, 48, 53, 48, 53, 48, 43, 48, 48, 48, 48], bar: 12, beat: .28 }
+];
 function musicStart() {
-  if (!AU.ctx || MUSIC.on) return; MUSIC.on = true; MUSIC.t = AU.ctx.currentTime + .2;
-  const scale = [72, 74, 76, 79, 81, 84, 86, 88], bass = [[48, 55], [53, 60], [55, 62], [48, 55]]; let k = 0;
+  if (!AU.ctx || MUSIC.on) return; MUSIC.on = true; MUSIC.t = AU.ctx.currentTime + .3;
+  let song = 0, n = 0, b = 0, x = 0;
   const loop = () => {
     if (!MUSIC.on) return;
-    const beat = MUSIC.fast ? .22 : .5;
-    while (MUSIC.t < AU.ctx.currentTime + 1.2) {
-      if (AU.on) {
-        if (RND() < (MUSIC.fast ? .8 : .55)) tone(mf(scale[Math.floor(RND() * scale.length)]), MUSIC.t, 1.6, { v: .16, r: 1.6, dest: AU.mus });
-        if (k % 8 === 0) bass[(k / 8 | 0) % 4].forEach(n => tone(mf(n), MUSIC.t, 3.5, { v: .12, r: 3.4, dest: AU.mus }));
-        if (MUSIC.fast) noise(MUSIC.t, .03, { v: .12, f: 3000, q: 4, dest: AU.mus });
-      }
-      MUSIC.t += beat; k++;
+    while (MUSIC.t < AU.ctx.currentTime + 1.5) {
+      const T = TUNES[song], sp = MUSIC.fast ? .6 : 1, beat = T.beat * sp, [note, len] = T.mel[n];
+      if (AU.on && note) { tone(mf(note), MUSIC.t, 1.4, { v: .13, r: 1.4, dest: AU.mus }); tone(mf(note + 12), MUSIC.t, .5, { v: .03, r: .5, dest: AU.mus }); }
+      if (AU.on && Math.abs(x % T.bar) < .001 && T.bass[b]) { tone(mf(T.bass[b]), MUSIC.t, T.bar * beat * .9, { v: .09, r: 2, dest: AU.mus }); tone(mf(T.bass[b] + 7), MUSIC.t, T.bar * beat * .9, { v: .05, r: 2, dest: AU.mus }); }
+      const step = len * beat; x += len; while (x >= T.bar * (b + 1) - .001) b++;
+      MUSIC.t += step; n++;
+      if (n >= T.mel.length) { n = 0; b = 0; x = 0; song = (song + 1) % TUNES.length; }
     }
     setTimeout(loop, 400);
   };
   loop();
 }
 function musicStop() { MUSIC.on = false; }
+function duck(on) { try { if (AU.mus) AU.mus.gain.setTargetAtTime(on ? .05 : .16, AU.ctx.currentTime, .2); } catch (e) {} }
 
 /* Knuts Stimme: beste deutsche Männerstimme, tief und gemütlich */
 const TTS = { on: true, v: null };
@@ -129,7 +136,7 @@ function say(text) {
   if (!TTS.on) return;
   const id = knutClip(text);
   if (id != null) {
-    try { if (KA.el) KA.el.pause(); const a = new Audio('k/' + id + '.mp3'); KA.el = a; const p = a.play(); if (p && p.catch) p.catch(() => ttsSay(text)); a.onerror = () => ttsSay(text); return; } catch (e) {}
+    try { if (KA.el) KA.el.pause(); const a = new Audio('k/' + id + '.mp3'); KA.el = a; duck(true); a.onended = a.onpause = () => duck(false); const p = a.play(); if (p && p.catch) p.catch(() => { duck(false); ttsSay(text); }); a.onerror = () => { duck(false); ttsSay(text); }; return; } catch (e) {}
   }
   ttsSay(text);
 }

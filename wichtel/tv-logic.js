@@ -142,7 +142,7 @@ function onGM(d) {
     case 'give': if (ITEMS[d.item]) { moveItem(d.item, ITEMS[d.item].to); S.fly = { item: d.item, from: 'knut', to: ITEMS[d.item].to, n: (S.fly ? S.fly.n : 0) + 1 }; feed('Die Spielleitung hat ' + ITEMS[d.item].name + ' zugestellt.'); settle(); push(); } break;
     case 'skip': skip(d.role); break;
     case 'photo': startPhoto(); break;
-    case 'reset': hush(); musicStop(); MUSIC.fast = false; S = fresh(S.cfg); Object.assign(LIVE, { holds: {}, sled: 0, shake: 0, blow: {}, share: null, drawn: false }); clearDrawing(); push(); break;
+    case 'reset': hush(); MUSIC.fast = false; S = fresh(S.cfg); Object.assign(LIVE, { holds: {}, sled: 0, shake: 0, blow: {}, share: null, drawn: false }); clearDrawing(); push(); break;
   }
 }
 function skip(role) {
